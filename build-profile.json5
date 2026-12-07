@@ -1,0 +1,36 @@
+{
+  "app": {
+    // 签名配置不入库：在 DevEco Studio 的 File > Project Structure > Signing Configs 里生成调试签名，
+    // 或按 AGC 发布证书配置签名，并在 products 里加 "signingConfig": "default"（本地修改，不要提交）
+    "signingConfigs": [],
+    "products": [
+      {
+        "name": "default",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS"
+      }
+    ],
+    "buildModeSet": [
+      {
+        "name": "debug"
+      },
+      {
+        "name": "release"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}

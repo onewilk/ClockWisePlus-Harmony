@@ -1,0 +1,28 @@
+# 构建产物和依赖
+build/
+dist/
+node_modules/
+oh_modules/
+.hvigor/
+.hvigor-ohos/
+*.log
+
+# IDE / 系统
+.DS_Store
+.idea/
+.vscode/
+local.properties
+
+# 上架资料、AGC 凭证（只留在本机，不开源）
+/release/
+.env
+*private.json
+
+# 签名证书和密钥（任何位置都不提交）。build-profile.json5 入库的是不带签名的版本，
+# 本地加了签名配置后用 git update-index --skip-worktree build-profile.json5 避免误提交
+.certs/
+*.p12
+*.p7b
+*.cer
+*.csr
+*.keystore

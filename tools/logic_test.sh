@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# 纯逻辑单元测试：时区偏移 / POSIX 生成与校验、保存前校验、差量提交、RGB565、地址校验。
+# 用 DevEco 自带的 node 和 typescript 编译后运行，不需要模拟器。
+# 用法：./tools/logic_test.sh
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DEVECO="${DEVECO_HOME:-/Applications/DevEco-Studio.app}/Contents"
+NODE="$DEVECO/tools/node/bin/node"
+TSC="$DEVECO/sdk/default/openharmony/ets/build-tools/ets-loader/node_modules/typescript/bin/tsc"
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+mkdir -p "$TMP/model" "$TMP/service"
+cp "$ROOT/entry/src/main/ets/model/ClockConfig.ets" "$TMP/model/ClockConfig.ts"
+cp "$ROOT/entry/src/main/ets/service/ConfigDiff.ets" "$TMP/service/ConfigDiff.ts"
+# ClockService 只测纯函数 isValidHost，把 HTTP 依赖替换成空实现
+sed -e "s#import { ClockHttp, HttpResult } from './ClockHttp';#class HttpResult { code = 0; header: Record<string, string> = {}; ok() { return true; } } const ClockHttp: any = {};#" \
+  "$ROOT/entry/src/main/ets/service/ClockService.ets" > "$TMP/service/ClockService.ts"
+cp "$ROOT/tools/logic_test.ts" "$TMP/test.ts"
+"$NODE" "$TSC" --target es2020 --module commonjs --outDir "$TMP/out" --skipLibCheck "$TMP/test.ts"
+"$NODE" "$TMP/out/test.js"

@@ -1,0 +1,12 @@
+{
+  "UniformDataTypeDeclarations": [
+    {
+      "TypeId": "wilk.cp.next.clockface",
+      "BelongingToTypes": ["general.file"],
+      "FilenameExtensions": [".cwf"],
+      "MIMETypes": ["application/x-clockwise-face"],
+      "Description": "ClockWise Plus custom clockface",
+      "ReferenceURL": ""
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#0D1017"
+    },
+    {
+      "name": "bg",
+      "value": "#0B0E14"
+    },
+    {
+      "name": "card",
+      "value": "#151A23"
+    },
+    {
+      "name": "text_primary",
+      "value": "#EAF0FA"
+    },
+    {
+      "name": "text_secondary",
+      "value": "#8C97AB"
+    },
+    {
+      "name": "accent",
+      "value": "#FFA840"
+    }
+  ]
+}

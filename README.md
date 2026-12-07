@@ -1,0 +1,127 @@
+# 像素时钟 · ClockWise Plus 鸿蒙客户端
+
+[ClockWise Plus](https://topyuan.top/clock/) 64×64 像素时钟的 HarmonyOS 原生客户端（Stage 模型 / ArkTS）。时钟原本要用浏览器打开局域网 IP、在网页表单里配置；这个 App 把配网、找时钟、改设置、换表盘和做自定义表盘都做成了原生界面，打开就能用。
+
+> 本项目是第三方开源客户端，与 ClockWise Plus 固件作者、上游 ClockWise 项目没有隶属关系。时钟固件和云端查找服务由 ClockWise Plus 项目提供。
+
+- 应用名「像素时钟」，包名 `wilk.cp.next`
+- 支持 HarmonyOS 5.0.0(12) 及以上的手机、平板、2in1
+- 即将上架华为应用市场
+
+## 截图
+
+<p>
+<img src="docs/screenshots/1_home.jpg" alt="首页：我的时钟、附近的时钟、手动填写 IP" width="240">
+<img src="docs/screenshots/2_faces.jpg" alt="时钟设置「表盘」：当前表盘、自定义表盘入口、自动换表盘" width="240">
+<img src="docs/screenshots/3_face_list.jpg" alt="全部 28 个表盘，点一下立即切换" width="240">
+</p>
+<p>
+<img src="docs/screenshots/4_config.jpg" alt="时钟设置「配置」：亮度、夜间策略，改动立即生效" width="240">
+<img src="docs/screenshots/5_maintain.jpg" alt="时钟设置「维护」：设备信息、重启、清除 WiFi" width="240">
+<img src="docs/screenshots/6_my_faces.jpg" alt="自定义表盘：我的表盘" width="240">
+</p>
+<p>
+<img src="docs/screenshots/7_import.jpg" alt="导入 .cwf 表盘文件：半屏弹窗预览" width="240">
+<img src="docs/screenshots/8_editor.jpg" alt="表盘编辑器：照片、时间位置、字体" width="240">
+<img src="docs/screenshots/9_editor_style.jpg" alt="表盘编辑器：文字颜色、底板、附加动画" width="240">
+</p>
+
+截图里时钟的芯片编号、局域网 IP 和 WiFi 名做了打码。
+
+## 功能
+
+- **新设备配网**：引导到系统 WLAN 连接时钟的 `-Clock-` 热点，连上后自动继续，在 App 里完成时钟的配网页面。
+- **找时钟**：云端查找（按公网出口 IP 匹配同一网络下的时钟）、扫描局域网、手动填写 IP 三种方式；用过的时钟留在首页，打开即显示在线状态，时钟换了 IP 会按芯片编号自动更新。
+- **时钟设置**，分三个标签，所有改动立即写入时钟：
+  - **表盘**：当前表盘、28 个表盘一键切换、自动换表盘的方式和间隔、轮换范围勾选。
+  - **配置**：亮度（环境光 / 按时段 / 固定值）与光照阈值校准、夜间策略与超大时钟颜色、12/24 小时制、对时服务器、时区（固定偏移或 POSIX 夏令时规则）、屏幕方向、LED 颜色通道和相位。滑块松手后写入，输入框按回车后写入；写入后回读，时钟修正过的值以读回的为准。
+  - **维护**：设备信息、固件更新日志、重启、清除 WiFi。
+- **自定义表盘**（28 号 Custom 表盘，固件 v4.4 起）：
+  - 原生编辑器：选照片后拖动裁剪、双指缩放，设置时间的位置、布局、8 种字体、颜色、底板和 7 种附加动画，预览带动画，和时钟显示逐像素一致。
+  - 「我的表盘」：应用过或保存的表盘收在本机，可以随时再切换、编辑、分享、删除。
+  - 收发 `.cwf` 表盘文件：在文件管理里用「打开方式」或从聊天软件分享给「像素时钟」即可导入；通过系统分享面板把表盘发给朋友。文件和时钟自带网页的表盘编辑器通用。
+- **时钟网页兜底**：首页时钟卡片上的「网页」在 App 里打开时钟自带的设置页，固件新增的功能 App 还没跟上时也能用。
+- **全球在线设备**：在「使用说明与关于」里查看各地在线时钟的分布图（固件作者提供）。
+
+App 只和局域网里的时钟直接通信，没有账号，不收集个人信息；「云端查找」会访问固件作者提供的查找接口。详见 [隐私政策草稿](docs/privacy-policy.md)。
+
+## 构建
+
+用 DevEco Studio 打开工程，在 `File → Project Structure → Signing Configs` 里配好自己的签名后运行。仓库里的 `build-profile.json5` 不带签名配置，签名材料只留在本地，不要提交。
+
+命令行（复用 DevEco Studio 自带的 hvigor、node、JBR 和 SDK）：
+
+```bash
+./scripts/build.sh                                        # debug HAP
+./scripts/build.sh default release                        # release HAP
+TASK=assembleApp ./scripts/build.sh default release       # 上架用的 .app（先在本地配好发布签名）
+./tools/logic_test.sh                                     # 纯逻辑单元测试
+./tools/cwf_compat_test.sh                                # 自定义表盘与时钟编辑器逐字节、逐帧比对（需联网）
+python3 tools/make_icon.py                                # 重新生成分层图标和商店图标
+```
+
+## 目录结构
+
+```
+entry/src/main/ets/
+├── entryability/EntryAbility.ets   # 启动；接收其他应用打开或分享来的 .cwf
+├── common/
+│   ├── Ui.ets                 # toast / 跳转 / 应用内打开网页，统一走 UIContext
+│   ├── CwfFiles.ets           # .cwf 读写、系统分享
+│   └── CwfPainter.ets         # 64×64 帧绘制、照片解码与裁剪、缩略图
+├── components/
+│   ├── UI.ets                 # 深色主题的卡片、分段选择、滑块、标题栏、标签等
+│   ├── FaceCover.ets          # 表盘封面、表盘内容提示
+│   └── ColorRow.ets           # 颜色选择（默认 / 预设 / 自定义 RGB）
+├── model/
+│   ├── ClockConfig.ets        # 配置字段、响应头解析、写入前校验、UTC 偏移 / POSIX、RGB565
+│   ├── Faces.ets              # 28 个表盘元数据
+│   ├── CustomFace.ets         # .cwf 编解码、照片量化、时间排版与动画渲染（移植自时钟编辑器）
+│   └── Route.ets              # 页面参数
+├── service/
+│   ├── ClockHttp.ets          # 保留响应头的 HTTP 封装
+│   ├── ClockService.ets       # get / set / read / restart / erase、地址校验
+│   ├── ConfigDiff.ets         # 差量写入
+│   ├── DiscoveryService.ets   # 云端查找 + 网段扫描
+│   ├── NetBinding.ets         # setAppNet 绑定 / 恢复
+│   ├── CustomFaceService.ets  # /custom-clockface/slot 上传、恢复默认
+│   ├── FaceLibrary.ets        # 「我的表盘」：本机收藏的 .cwf
+│   └── DeviceStore.ets        # 保存过的时钟列表
+└── pages/
+    ├── Index.ets              # 首页：我的时钟 / 附近的时钟 / 手动 IP
+    ├── ProvisionPage.ets      # 配网向导
+    ├── ConfigPage.ets         # 时钟设置：表盘 / 配置 / 维护
+    ├── CustomFacePage.ets     # 自定义表盘：我的表盘、导入 .cwf、恢复默认
+    ├── CustomFaceEditorPage.ets # 表盘编辑器
+    ├── DeviceWebPage.ets      # 应用内网页（时钟自带网页和所有外部链接）
+    └── AboutPage.ets          # 使用说明、常见问题、隐私、相关链接
+docs/                          # 隐私政策草稿、截图、商店图标
+tools/                         # 图标生成、逻辑测试、表盘兼容性测试
+scripts/build.sh               # 命令行构建
+```
+
+## 技术要点
+
+1. **配置在响应头里**：`GET /get` 返回 `204`，全部字段放在响应头，头名大小写不敏感，`ClockConfig.pick()` 不区分大小写匹配。
+2. **`/set` 基本不校验**：`autoBright` 必须是 `0030,2000` 这种 9 字符格式；`autoInterval` 只接受 0 或 10~1440 内 10 的倍数；表单里的 `+` 会被当成空格；空字符串等于没提交。所以写入前用 `ClockConfig.validate()` 拦截，写入后回读。
+3. **时区三项要一起提交**：`timemode` / `sqtext` / `posix`。固件真正用的是 `posix`；POSIX 名称部分只允许字母数字和 `+-`，半点时区写成 `<+0530>-5:30`。从夏令时规则切回固定偏移时要重新生成 `posix`。
+4. **不能主动连 WiFi**：`SET_WIFI_CONFIG`、`MANAGE_WIFI_CONNECTION` 三方应用申请不到，只能跳系统 WLAN，App 轮询 SSID 自动继续。
+5. **连上热点后 HTTP 走不通**：热点没有外网，系统默认出口可能仍是蜂窝。`connection.setAppNet()` 把进程固定到 WiFi；离开配网页一定要恢复，否则热点断开后整个 App 都没有网。
+6. **设备接口无鉴权、明文 HTTP**，只能在可信局域网使用。
+7. **自定义表盘协议**：`POST /custom-clockface/slot`（请求头 `X-Clockface-Editor: 1`，请求体为 .cwf 原始字节，大小只能是 4620/4624/4626/4628），响应头 `X-Clockface-Deferred: 1` 表示夜间大字模式结束后才显示；失败时响应体是错误码。`DELETE` 同一地址恢复默认。固件没有读回表盘或截屏的接口。.cwf 格式见 `model/CustomFace.ets` 文件头注释；时钟编辑器脚本升级后先跑 `tools/cwf_compat_test.sh`。
+8. **文件「打开方式」**：`module.json5` 里 `viewData` 的 uris 要写 `type`（自定义 UTD）和 `"linkFeature": "FileOpen"`；系统分享（`sendData`）用的是 `utd`。
+9. **ArkUI 的坑**：子组件里会变的参数要用 `@Prop`，`@Builder` 按值传参不会随状态刷新；`drawImage(ImageBitmap, …)` 的目标尺寸按物理像素算；`PinchGesture` 和 `PanGesture` 互斥组合时双指缩放永远触发不了（编辑器改成自己跟踪触点）。
+10. **只支持 ClockWise Plus 固件**：上游 ClockWise 固件的接口不同（版本头 `CW_FW_VERSION`、`/set` 每次只收一个 URL 参数、没有换表盘），目前不兼容。
+
+## 致谢与声明
+
+- [ClockWise](https://github.com/jnthas/clockwise)（MIT）：时钟固件的上游开源项目。
+- [ClockWise Plus](https://topyuan.top/clock/)：本 App 对接的固件、云端查找服务和设备文档。
+- 表盘名称和 `entry/src/main/resources/rawfile/faces/` 里的表盘预览图取自 ClockWise Plus 文档站。表盘是互联网爱好者自制的，部分使用了游戏、动漫、品牌的角色和标志，版权归各自权利人所有，仅供学习体验。
+- `model/CustomFace.ets` 中 .cwf 格式、字体点阵、时间排版和附加动画的实现移植自时钟自带网页里的表盘编辑器脚本，以便和时钟显示逐像素一致；这部分逻辑归原作者所有。
+
+如果你是上述内容的权利人，对本项目的使用有异议，请提 Issue 联系，会尽快处理。
+
+## 许可证
+
+除上面「致谢与声明」中列出的第三方内容外，本项目代码以 [MIT](LICENSE) 许可证发布。

@@ -1,0 +1,812 @@
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
+import { T, Card, AppBar, Segmented, GhostButton, Chip } from '../components/UI';
+import { ColorRow } from '../components/ColorRow';
+import { Ui } from '../common/Ui';
+import { CwfFiles } from '../common/CwfFiles';
+import { CwfPainter, PhotoCropper, PhotoSource, CropState, loadPhoto } from '../common/CwfPainter';
+import {
+  FaceDesign, TimeLayout, FONT_ORDER, FONT_NAMES, LAYOUT_OPTIONS, BACKING_OPTIONS, EFFECT_OPTIONS, NamedValue,
+  SAMPLE_TIMES, BACKING_OFF, EFFECT_NONE, SIDE, renderFace, encodeFace, decodeFace, layoutTime
+} from '../model/CustomFace';
+import { CustomFaceService, SlotResult } from '../service/CustomFaceService';
+import { FaceLibrary, LibraryFace } from '../service/FaceLibrary';
+import { FaceFileParam } from '../model/Route';
+
+const FRAME_MS: number = 60;
+const MIN_ZOOM: number = 1;
+const MAX_ZOOM: number = 6;
+const GESTURE_NONE: number = 0;
+const GESTURE_TIME: number = 1;
+const GESTURE_PHOTO: number = 2;
+const GESTURE_PINCH: number = 3;
+
+class TouchPoint {
+  x: number;
+  y: number;
+
+  constructor(x: number, y: number) {
+    this.x = x;
+    this.y = y;
+  }
+}
+
+/**
+ * 自定义表盘编辑器（原生）。
+ * 与时钟自带的编辑器功能一致：选照片并拖动 / 缩放裁剪成 64×64，拖动时间位置，
+ * 选布局、字体、文字颜色、底板、附加动画；预览与时钟的渲染逐像素一致。
+ * 做好后可以直接应用到时钟、通过系统分享发出去、或保存成 .cwf 文件。
+ */
+@Entry
+@Component
+struct CustomFaceEditorPage {
+  @State ip: string = '';
+  @State canvasSize: number = 320;
+  @State hasBackground: boolean = false;
+  @State hasPhoto: boolean = false;
+  @State loadingPhoto: boolean = false;
+  @State zoom: number = 1;
+  @State sample: number = 0;
+  @State applying: boolean = false;
+  @State status: string = '';
+  @State statusOk: boolean = false;
+  // 以下是 this.d 的镜像，供界面绑定
+  @State layoutId: number = 0;
+  @State fontId: number = 0;
+  @State inkDefault: boolean = true;
+  @State inkValue: number = 0xffff;
+  @State backingStyle: number = 0;
+  @State backingAuto: boolean = true;
+  @State backingValue: number = 0;
+  @State effect: number = 0;
+  @State effectDefault: boolean = true;
+  @State effectValue: number = 0;
+
+  private d: FaceDesign = new FaceDesign();
+  private photo: PhotoSource | null = null;
+  private crop: CropState = new CropState();
+  private cropper: PhotoCropper = new PhotoCropper();
+  private painter: CwfPainter = new CwfPainter();
+  private layout: TimeLayout = new TimeLayout();
+  private needCrop: boolean = false;
+  /** 有没保存到「我的表盘」的改动（标题栏显示「未保存」） */
+  @State dirty: boolean = false;
+  /** 正在编辑「我的表盘」里的哪个表盘；新表盘为空，第一次保存后才有 */
+  @State faceId: string = '';
+  private faceName: string = '';
+  private leaving: boolean = false;
+  private timer: number = -1;
+  private started: number = Date.now();
+  private ready: boolean = false;
+  private ctx: CanvasRenderingContext2D = CwfPainter.newPxContext();
+  // 触摸：自己跟踪每根手指，单指拖动、双指缩放（见 onCanvasTouch）
+  private fingers: Map<number, TouchPoint> = new Map<number, TouchPoint>();
+  private touchMode: number = GESTURE_NONE;
+  /** 手势起点（单指为按下点，双指为两指中点），网格坐标 */
+  private g0x: number = 0;
+  private g0y: number = 0;
+  private startX: number = 0;
+  private startY: number = 0;
+  private startDist: number = 1;
+  private startZoom: number = 1;
+
+  private toast(msg: string): void {
+    Ui.toast(this.getUIContext(), msg, 2500);
+  }
+
+  aboutToAppear(): void {
+    const p = Ui.params(this.getUIContext()) as FaceFileParam;
+    if (p !== undefined) {
+      this.ip = p.ip !== undefined ? p.ip : '';
+      if (p.faceId !== undefined && p.faceId.length > 0) {
+        const f: LibraryFace | null = FaceLibrary.find(p.faceId);
+        if (f !== null) {
+          this.faceId = f.id;
+          this.faceName = f.name;
+        }
+      }
+      if (p.file !== undefined && p.file.length > 0) {
+        this.loadDraft(p.file);
+      }
+    }
+    this.pull();
+  }
+
+  onPageShow(): void {
+    this.startLoop();
+  }
+
+  onPageHide(): void {
+    this.stopLoop();
+  }
+
+  aboutToDisappear(): void {
+    this.stopLoop();
+    this.painter.release();
+    if (this.photo !== null) {
+      this.photo.release();
+      this.photo = null;
+    }
+  }
+
+  onBackPress(): boolean {
+    if (this.leaving || !this.dirty || !this.hasBackground) {
+      return false;
+    }
+    this.confirmLeave();
+    return true;
+  }
+
+  private goBack(): void {
+    if (this.dirty && this.hasBackground) {
+      this.confirmLeave();
+      return;
+    }
+    Ui.back(this.getUIContext());
+  }
+
+  /** 点空白处关闭对话框 = 继续编辑 */
+  private confirmLeave(): void {
+    const leave = (saveAs: boolean): void => {
+      this.saveAndApply(saveAs).then((saved: boolean) => {
+        if (saved) {
+          this.leaving = true;
+          Ui.back(this.getUIContext());
+        }
+      });
+    };
+    const discard: AlertDialogButtonOptions = {
+      value: '不保存',
+      fontColor: T.red,
+      action: () => {
+        this.leaving = true;
+        Ui.back(this.getUIContext());
+      }
+    };
+    if (this.faceId.length === 0) {
+      this.getUIContext().showAlertDialog({
+        title: '保存到「我的表盘」？',
+        message: '这个表盘还没有保存，不保存的话返回后不会保留。保存后会同时应用到时钟。',
+        autoCancel: true,
+        buttons: [discard, {
+          value: '保存',
+          action: () => {
+            leave(false);
+          }
+        }]
+      });
+      return;
+    }
+    this.getUIContext().showAlertDialog({
+      title: '保存改动？',
+      message: `改动还没有保存。可以覆盖「${this.faceName}」，或另存为一个新表盘；保存后会同时应用到时钟。`,
+      autoCancel: true,
+      buttonDirection: DialogButtonDirection.VERTICAL,
+      buttons: [{
+        value: '保存到当前',
+        action: () => {
+          leave(false);
+        }
+      }, {
+        value: '另存为新表盘',
+        action: () => {
+          leave(true);
+        }
+      }, discard]
+    });
+  }
+
+  /** 标题栏「保存」：编辑已有表盘时先问覆盖当前还是另存为，新表盘直接保存 */
+  private onSaveTap(): void {
+    if (this.faceId.length === 0) {
+      this.saveAndApply(false);
+      return;
+    }
+    this.getUIContext().showAlertDialog({
+      title: '保存表盘',
+      message: `覆盖「我的表盘」里的「${this.faceName}」，还是另存为一个新表盘？保存后会同时应用到时钟。`,
+      autoCancel: true,
+      buttons: [{
+        value: '另存为',
+        action: () => {
+          this.saveAndApply(true);
+        }
+      }, {
+        value: '保存到当前',
+        action: () => {
+          this.saveAndApply(false);
+        }
+      }]
+    });
+  }
+
+  private static newFaceName(): string {
+    const d = new Date();
+    const two = (n: number): string => n < 10 ? '0' + n : '' + n;
+    return `我的表盘 ${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+  }
+
+  /**
+   * 保存到「我的表盘」：编辑已有表盘时覆盖它（saveAs 为 true 时另存为新的一份，名字加「副本」），
+   * 新表盘第一次保存时新增。
+   */
+  private saveToLibrary(bytes: Uint8Array, saveAs: boolean): boolean {
+    try {
+      let f: LibraryFace;
+      if (this.faceId.length > 0 && !saveAs) {
+        f = FaceLibrary.put(this.faceId, bytes, this.faceName);
+      } else if (this.faceId.length > 0) {
+        f = FaceLibrary.add(bytes, `${this.faceName} 副本`, false);
+      } else {
+        f = FaceLibrary.add(bytes, CustomFaceEditorPage.newFaceName());
+      }
+      this.faceId = f.id;
+      this.faceName = f.name;
+      this.dirty = false;
+      return true;
+    } catch (e) {
+      this.toast((e as Error).message.length > 0 ? (e as Error).message : '保存失败');
+      return false;
+    }
+  }
+
+  private loadDraft(path: string): void {
+    try {
+      const decoded = decodeFace(CwfFiles.read(path));
+      this.d = decoded.design;
+      this.hasBackground = true;
+      if (!decoded.hasAppearance) {
+        this.status = '这是旧版表盘文件，只保留了照片，时间样式已按默认设置。';
+      }
+    } catch (e) {
+      this.toast((e as Error).message);
+    }
+  }
+
+  /** 把 this.d 同步到界面状态 */
+  private pull(): void {
+    this.layoutId = this.d.layoutId;
+    this.fontId = this.d.fontId;
+    this.inkDefault = this.d.inkDefault;
+    this.inkValue = this.d.inkValue();
+    this.backingStyle = this.d.backingStyle;
+    this.backingAuto = this.d.backingAuto;
+    this.backingValue = this.d.backingValue();
+    this.effect = this.d.effect;
+    this.effectDefault = this.d.effectDefault;
+    this.effectValue = this.d.effectValue();
+  }
+
+  private change(fn: (d: FaceDesign) => void): void {
+    fn(this.d);
+    this.dirty = true;
+    this.status = '';
+    this.pull();
+    this.tick();
+  }
+
+  // ---- 预览 ----
+
+  private startLoop(): void {
+    if (this.timer < 0) {
+      this.timer = setInterval(() => {
+        this.tick();
+      }, FRAME_MS);
+    }
+  }
+
+  private stopLoop(): void {
+    if (this.timer >= 0) {
+      clearInterval(this.timer);
+      this.timer = -1;
+    }
+  }
+
+  private restartPreview(): void {
+    this.started = Date.now();
+    this.tick();
+  }
+
+  private tick(): void {
+    if (!this.ready) {
+      return;
+    }
+    if (this.needCrop && this.photo !== null) {
+      this.needCrop = false;
+      this.d.background = this.cropper.crop(this.photo, this.crop);
+    }
+    const r = renderFace(this.d, this.sample, Date.now() - this.started);
+    this.layout = r.layout;
+    this.painter.paint(this.ctx, r.frame);
+  }
+
+  private fitCanvas(width: number): void {
+    // 取 64 的整数倍，像素格大小均匀
+    const size: number = Math.max(192, Math.min(384, Math.floor(width / SIDE) * SIDE));
+    if (size !== this.canvasSize) {
+      this.canvasSize = size;
+      this.tick();
+    }
+  }
+
+  // ---- 照片 ----
+
+  private async pickPhoto(): Promise<void> {
+    if (this.loadingPhoto) {
+      return;
+    }
+    let uri: string = '';
+    try {
+      const opts = new photoAccessHelper.PhotoSelectOptions();
+      opts.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+      opts.maxSelectNumber = 1;
+      const r = await new photoAccessHelper.PhotoViewPicker().select(opts);
+      uri = r.photoUris.length > 0 ? r.photoUris[0] : '';
+    } catch (e) {
+      uri = '';
+    }
+    if (uri.length === 0) {
+      return;
+    }
+    this.loadingPhoto = true;
+    try {
+      const p: PhotoSource = await loadPhoto(uri);
+      if (this.photo !== null) {
+        this.photo.release();
+      }
+      this.photo = p;
+      this.crop = new CropState();
+      this.zoom = MIN_ZOOM;
+      this.hasPhoto = true;
+      this.hasBackground = true;
+      this.needCrop = true;
+      this.dirty = true;
+      this.status = '';
+      this.tick();
+    } catch (e) {
+      this.toast('无法打开这张照片，请换一张图片');
+    } finally {
+      this.loadingPhoto = false;
+    }
+  }
+
+  private setZoom(z: number): void {
+    const v: number = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+    this.zoom = v;
+    this.crop.zoom = v;
+    this.needCrop = true;
+    this.dirty = true;
+  }
+
+  // ---- 触摸：按住时间拖动时间，其余区域拖动照片；双指缩放照片 ----
+  // 不用 PinchGesture + PanGesture 组合：两根手指总有先后，先落下的那根一动就被识别成拖动，
+  // 缩放永远轮不到。这里直接跟踪触点，手指数变化时重新取起点，画面不会跳。
+
+  private toGrid(v: number): number {
+    return v * SIDE / this.canvasSize;
+  }
+
+  private onCanvasTouch(e: TouchEvent): void {
+    const before: number = this.fingers.size;
+    if (e.type === TouchType.Cancel) {
+      this.fingers.clear();
+    } else {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t: TouchObject = e.changedTouches[i];
+        if (t.type === TouchType.Down) {
+          this.fingers.set(t.id, new TouchPoint(t.x, t.y));
+        } else if (t.type === TouchType.Up || t.type === TouchType.Cancel) {
+          this.fingers.delete(t.id);
+        }
+      }
+      if (e.type === TouchType.Move) {
+        for (let i = 0; i < e.touches.length; i++) {
+          const t: TouchObject = e.touches[i];
+          if (this.fingers.has(t.id)) {
+            this.fingers.set(t.id, new TouchPoint(t.x, t.y));
+          }
+        }
+      }
+    }
+    if (this.fingers.size !== before) {
+      this.beginGesture(before);
+    } else if (e.type === TouchType.Move) {
+      this.moveGesture();
+    }
+  }
+
+  private points(): TouchPoint[] {
+    return Array.from(this.fingers.values());
+  }
+
+  /** 手指数变了：按现在的手指重新确定手势和起点 */
+  private beginGesture(before: number): void {
+    const pts: TouchPoint[] = this.points();
+    const previous: number = this.touchMode;
+    this.touchMode = GESTURE_NONE;
+    if (pts.length >= 2) {
+      if (this.photo === null) {
+        return;
+      }
+      this.touchMode = GESTURE_PINCH;
+      this.g0x = this.toGrid((pts[0].x + pts[1].x) / 2);
+      this.g0y = this.toGrid((pts[0].y + pts[1].y) / 2);
+      this.startDist = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      this.startZoom = this.zoom;
+      this.startX = this.crop.offsetX;
+      this.startY = this.crop.offsetY;
+      return;
+    }
+    if (pts.length === 1) {
+      this.g0x = this.toGrid(pts[0].x);
+      this.g0y = this.toGrid(pts[0].y);
+      // 第一根手指按在时间上才拖时间；从双指缩放退回单指时继续拖照片
+      const onTime: boolean = before === 0 ? this.layout.contains(this.g0x, this.g0y) : previous === GESTURE_TIME;
+      if (onTime) {
+        this.touchMode = GESTURE_TIME;
+        this.startX = this.d.x;
+        this.startY = this.d.y;
+      } else if (this.photo !== null) {
+        this.touchMode = GESTURE_PHOTO;
+        this.startX = this.crop.offsetX;
+        this.startY = this.crop.offsetY;
+      }
+    }
+  }
+
+  private moveGesture(): void {
+    const pts: TouchPoint[] = this.points();
+    if (this.touchMode === GESTURE_TIME && pts.length > 0) {
+      this.d.x = Math.round(this.startX + this.toGrid(pts[0].x) - this.g0x);
+      this.d.y = Math.round(this.startY + this.toGrid(pts[0].y) - this.g0y);
+      this.dirty = true;
+    } else if (this.touchMode === GESTURE_PHOTO && pts.length > 0) {
+      this.crop.offsetX = this.startX + this.toGrid(pts[0].x) - this.g0x;
+      this.crop.offsetY = this.startY + this.toGrid(pts[0].y) - this.g0y;
+      this.needCrop = true;
+      this.dirty = true;
+    } else if (this.touchMode === GESTURE_PINCH && pts.length >= 2) {
+      const dist: number = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+      this.setZoom(this.startZoom * dist / this.startDist);
+      // 以两指中点为中心缩放，两指一起移动时照片跟着平移：
+      // 起点时中点下的那一处照片，缩放后仍然在现在的中点下。照片中心在网格的 32 + offset 处。
+      const k: number = this.zoom / this.startZoom;
+      const mx: number = this.toGrid((pts[0].x + pts[1].x) / 2);
+      const my: number = this.toGrid((pts[0].y + pts[1].y) / 2);
+      const c: number = SIDE / 2;
+      this.crop.offsetX = mx - c - (this.g0x - c - this.startX) * k;
+      this.crop.offsetY = my - c - (this.g0y - c - this.startY) * k;
+      this.needCrop = true;
+    }
+  }
+
+  // ---- 导出 ----
+
+  private buildPackage(): Uint8Array | null {
+    if (this.d.background === null || this.loadingPhoto) {
+      return null;
+    }
+    if (this.needCrop && this.photo !== null) {
+      this.needCrop = false;
+      this.d.background = this.cropper.crop(this.photo, this.crop);
+    }
+    layoutTime(this.d);
+    return encodeFace(this.d);
+  }
+
+  /**
+   * 标题栏「保存」：先收进「我的表盘」，再应用到时钟。没连时钟时只保存。
+   * 应用失败也保留已保存的表盘。返回是否已保存。
+   */
+  private async saveAndApply(saveAs: boolean): Promise<boolean> {
+    if (this.applying) {
+      return false;
+    }
+    const bytes: Uint8Array | null = this.buildPackage();
+    if (bytes === null || !this.saveToLibrary(bytes, saveAs)) {
+      return false;
+    }
+    const saved: string = `已保存为「${this.faceName}」`;
+    if (this.ip.length === 0) {
+      this.statusOk = true;
+      this.status = `${saved}。还没有连接时钟，连上后可以在「我的表盘」里应用。`;
+      this.toast('已保存到「我的表盘」');
+      return true;
+    }
+    this.applying = true;
+    this.statusOk = true;
+    this.status = `${saved}，正在应用到时钟…`;
+    const r: SlotResult = await CustomFaceService.apply(this.ip, bytes);
+    this.applying = false;
+    this.statusOk = r.ok;
+    if (r.ok) {
+      this.status = r.code === 'saved_night' ? `${saved}并应用到时钟，时钟退出夜间大字模式后显示。` :
+        `${saved}，时钟已切换到这个表盘。`;
+      this.toast('已保存并应用到时钟');
+    } else {
+      this.status = `${saved}，但没能应用到时钟：${r.message()}`;
+      this.toast('已保存，应用到时钟失败');
+    }
+    return true;
+  }
+
+  // ---- 界面 ----
+
+  private optionIndex(opts: NamedValue[], value: number): number {
+    for (let i = 0; i < opts.length; i++) {
+      if (opts[i].value === value) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  private names(opts: NamedValue[]): string[] {
+    return opts.map((o: NamedValue) => o.name);
+  }
+
+  @Builder
+  previewCard() {
+    Card() {
+      Column({ space: 10 }) {
+        Stack() {
+          Canvas(this.ctx)
+            .width(this.canvasSize)
+            .height(this.canvasSize)
+            .backgroundColor('#000000')
+            .onReady(() => {
+              this.ready = true;
+              this.restartPreview();
+            })
+            .onTouch((e: TouchEvent) => {
+              this.onCanvasTouch(e);
+            })
+            // 只用来占住手势，在预览上拖动时页面不滚动；实际处理在 onTouch 里
+            .gesture(PanGesture({ fingers: 1, distance: 1 }))
+          if (this.loadingPhoto) {
+            LoadingProgress().width(40).height(40).color(T.accent)
+          }
+        }
+        .width('100%')
+
+        Text(this.hasPhoto ? '拖动时间可以移动位置；拖动其余区域裁剪照片，双指缩放。' :
+          (this.hasBackground ? '拖动时间可以移动位置。想换背景，点下面「更换照片」。' : '先选一张照片，时钟屏幕只有 64×64 像素。'))
+          .fontSize(11)
+          .fontColor(T.dim)
+          .lineHeight(16)
+      }
+      .width('100%')
+      .onAreaChange((o: Area, n: Area) => {
+        this.fitCanvas(Number(n.width));
+      })
+    }
+  }
+
+  @Builder
+  photoCard() {
+    Card({ title: '照片' }) {
+      Column({ space: 10 }) {
+        GhostButton({ text: this.hasBackground ? '更换照片' : '选择照片', onTap: () => {
+          this.pickPhoto();
+        } })
+        if (this.hasPhoto) {
+          Row({ space: 10 }) {
+            Text('缩放').fontSize(13).fontColor(T.sub)
+            Slider({ value: this.zoom, min: MIN_ZOOM, max: MAX_ZOOM, step: 0.01 })
+              .selectedColor(T.accent)
+              .trackColor(T.bgSoft)
+              .layoutWeight(1)
+              .onChange((v: number) => {
+                this.setZoom(v);
+              })
+            Text(`${this.zoom.toFixed(1)}×`).fontSize(12).fontColor(T.text).width(40).textAlign(TextAlign.End)
+          }
+          .width('100%')
+        }
+        Text('时钟分辨率只有 64×64，适合放大照片的局部做像素风，远看效果更好；也可以用 AI 工具做一张 64×64 的像素图再选进来。')
+          .fontSize(11)
+          .fontColor(T.dim)
+          .lineHeight(16)
+      }
+      .width('100%')
+    }
+  }
+
+  @Builder
+  timeCard() {
+    Card({ title: '时间' }) {
+      Column({ space: 10 }) {
+        Text('布局').fontSize(13).fontColor(T.sub)
+        Segmented({
+          options: this.names(LAYOUT_OPTIONS),
+          selected: this.optionIndex(LAYOUT_OPTIONS, this.layoutId),
+          onSelect: (i: number) => {
+            this.change((d: FaceDesign) => {
+              d.layoutId = LAYOUT_OPTIONS[i].value;
+            });
+          }
+        })
+        Text('字体').fontSize(13).fontColor(T.sub)
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(FONT_ORDER, (id: number) => {
+            Chip({
+              label: FONT_NAMES[id],
+              selected: this.fontId === id,
+              onTap: () => {
+                this.change((d: FaceDesign) => {
+                  d.fontId = id;
+                });
+              }
+            })
+          }, (id: number) => `${id}`)
+        }
+        Text('预览时间').fontSize(13).fontColor(T.sub)
+        Segmented({
+          options: SAMPLE_TIMES,
+          selected: this.sample,
+          onSelect: (i: number) => {
+            this.sample = i;
+            this.restartPreview();
+          }
+        })
+        ColorRow({
+          title: '文字颜色',
+          defaultLabel: '默认',
+          isDefault: this.inkDefault,
+          current: this.inkValue,
+          onDefault: () => {
+            this.change((d: FaceDesign) => {
+              d.inkDefault = true;
+            });
+          },
+          onPick: (c: number) => {
+            this.change((d: FaceDesign) => {
+              d.inkDefault = false;
+              d.ink = c;
+            });
+          }
+        })
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  backingCard() {
+    Card({ title: '底板' }) {
+      Column({ space: 10 }) {
+        Segmented({
+          options: this.names(BACKING_OPTIONS),
+          selected: this.optionIndex(BACKING_OPTIONS, this.backingStyle),
+          onSelect: (i: number) => {
+            this.change((d: FaceDesign) => {
+              d.backingStyle = BACKING_OPTIONS[i].value;
+            });
+          }
+        })
+        if (this.backingStyle !== BACKING_OFF) {
+          ColorRow({
+            title: '底板颜色',
+            defaultLabel: '自动对比',
+            isDefault: this.backingAuto,
+            current: this.backingValue,
+            onDefault: () => {
+              this.change((d: FaceDesign) => {
+                d.backingAuto = true;
+              });
+            },
+            onPick: (c: number) => {
+              this.change((d: FaceDesign) => {
+                d.backingAuto = false;
+                d.backingInk = c;
+              });
+            }
+          })
+        }
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  effectCard() {
+    Card({ title: '附加动画' }) {
+      Column({ space: 10 }) {
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(EFFECT_OPTIONS, (o: NamedValue) => {
+            Chip({
+              label: o.name,
+              selected: this.effect === o.value,
+              onTap: () => {
+                this.change((d: FaceDesign) => {
+                  d.effect = o.value;
+                  d.effectDefault = true;
+                });
+                this.restartPreview();
+              }
+            })
+          }, (o: NamedValue) => `${o.value}`)
+        }
+        if (this.effect !== EFFECT_NONE) {
+          ColorRow({
+            title: '动画颜色',
+            defaultLabel: '默认',
+            isDefault: this.effectDefault,
+            current: this.effectValue,
+            onDefault: () => {
+              this.change((d: FaceDesign) => {
+                d.effectDefault = true;
+              });
+            },
+            onPick: (c: number) => {
+              this.change((d: FaceDesign) => {
+                d.effectDefault = false;
+                d.effectInk = c;
+              });
+            }
+          })
+        }
+        Text('流星、水波、极光、像素爱心和自定义动画颜色需要较新的时钟固件。')
+          .fontSize(11)
+          .fontColor(T.dim)
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  build() {
+    Column() {
+      AppBar({
+        title: this.faceId.length > 0 ? '编辑表盘' : '制作表盘',
+        actionText: this.applying ? '保存中…' : '保存',
+        actionEnabled: this.hasBackground && !this.loadingPhoto && !this.applying,
+        hint: this.dirty && this.hasBackground ? '未保存' : '',
+        onBack: () => {
+          this.goBack();
+        },
+        onAction: () => {
+          this.onSaveTap();
+        }
+      })
+
+      Scroll() {
+        Column({ space: 14 }) {
+          this.previewCard()
+          this.photoCard()
+          this.timeCard()
+          this.backingCard()
+          this.effectCard()
+
+          Column({ space: 10 }) {
+            if (this.status.length > 0) {
+              Text(this.status)
+                .fontSize(12)
+                .fontColor(this.applying ? T.sub : (this.statusOk ? T.green : T.accent))
+                .lineHeight(18)
+            } else {
+              Text(this.ip.length === 0 ? '还没有连接时钟。点右上角「保存」会先收进「我的表盘」，连上时钟后再应用。' :
+                '点右上角「保存」，表盘会收进「我的表盘」并应用到时钟。分享在「我的表盘」里。')
+                .fontSize(12)
+                .fontColor(T.dim)
+                .lineHeight(18)
+            }
+          }
+          .width('100%')
+          .padding({ bottom: 28 })
+        }
+        .width('100%')
+        .constraintSize({ maxWidth: T.maxW })
+        .padding({ left: 16, right: 16 })
+      }
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor(T.bg)
+  }
+}

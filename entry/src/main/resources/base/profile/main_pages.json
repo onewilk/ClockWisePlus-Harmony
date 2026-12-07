@@ -1,0 +1,11 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/ProvisionPage",
+    "pages/ConfigPage",
+    "pages/CustomFacePage",
+    "pages/AboutPage",
+    "pages/DeviceWebPage",
+    "pages/CustomFaceEditorPage"
+  ]
+}
