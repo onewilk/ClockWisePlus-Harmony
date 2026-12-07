@@ -12,6 +12,8 @@ export struct ColorRow {
   @Prop isDefault: boolean = true;
   /** 当前生效的颜色（默认时也传实际颜色，用来显示） */
   @Prop current: number = 0xffff;
+  /** 宽屏时自定义颜色面板居中弹出 */
+  @Prop wide: boolean = false;
   onDefault: () => void = () => {
   };
   onPick: (c565: number) => void = () => {
@@ -177,6 +179,7 @@ export struct ColorRow {
     .alignItems(HorizontalAlign.Start)
     .bindSheet($$this.sheet, this.customSheet(), {
       height: 380,
+      preferType: this.wide ? SheetType.CENTER : SheetType.BOTTOM,
       title: { title: this.title },
       backgroundColor: T.card,
       dragBar: true

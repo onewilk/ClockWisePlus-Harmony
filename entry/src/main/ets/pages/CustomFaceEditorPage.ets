@@ -70,6 +70,8 @@ struct CustomFaceEditorPage {
   private needCrop: boolean = false;
   /** 有没保存到「我的表盘」的改动（标题栏显示「未保存」） */
   @State dirty: boolean = false;
+  /** 宽屏（平板横屏、PC）时两栏：左边预览和照片固定，右边样式选项滚动 */
+  @State wide: boolean = false;
   /** 正在编辑「我的表盘」里的哪个表盘；新表盘为空，第一次保存后才有 */
   @State faceId: string = '';
   private faceName: string = '';
@@ -321,7 +323,7 @@ struct CustomFaceEditorPage {
 
   private fitCanvas(width: number): void {
     // 取 64 的整数倍，像素格大小均匀
-    const size: number = Math.max(192, Math.min(384, Math.floor(width / SIDE) * SIDE));
+    const size: number = Math.max(192, Math.min(this.wide ? 448 : 384, Math.floor(width / SIDE) * SIDE));
     if (size !== this.canvasSize) {
       this.canvasSize = size;
       this.tick();
@@ -649,6 +651,7 @@ struct CustomFaceEditorPage {
           }
         })
         ColorRow({
+          wide: this.wide,
           title: '文字颜色',
           defaultLabel: '默认',
           isDefault: this.inkDefault,
@@ -686,6 +689,7 @@ struct CustomFaceEditorPage {
         })
         if (this.backingStyle !== BACKING_OFF) {
           ColorRow({
+            wide: this.wide,
             title: '底板颜色',
             defaultLabel: '自动对比',
             isDefault: this.backingAuto,
@@ -730,6 +734,7 @@ struct CustomFaceEditorPage {
         }
         if (this.effect !== EFFECT_NONE) {
           ColorRow({
+            wide: this.wide,
             title: '动画颜色',
             defaultLabel: '默认',
             isDefault: this.effectDefault,
@@ -756,6 +761,26 @@ struct CustomFaceEditorPage {
     }
   }
 
+  @Builder
+  statusNote() {
+    Column({ space: 10 }) {
+      if (this.status.length > 0) {
+        Text(this.status)
+          .fontSize(12)
+          .fontColor(this.applying ? T.sub : (this.statusOk ? T.green : T.accent))
+          .lineHeight(18)
+      } else {
+        Text(this.ip.length === 0 ? '还没有连接时钟。点右上角「保存」会先收进「我的表盘」，连上时钟后再应用。' :
+          '点右上角「保存」，表盘会收进「我的表盘」并应用到时钟。分享在「我的表盘」里。')
+          .fontSize(12)
+          .fontColor(T.dim)
+          .lineHeight(18)
+      }
+    }
+    .width('100%')
+    .padding({ bottom: 28 })
+  }
+
   build() {
     Column() {
       AppBar({
@@ -771,42 +796,68 @@ struct CustomFaceEditorPage {
         }
       })
 
-      Scroll() {
-        Column({ space: 14 }) {
-          this.previewCard()
-          this.photoCard()
-          this.timeCard()
-          this.backingCard()
-          this.effectCard()
-
-          Column({ space: 10 }) {
-            if (this.status.length > 0) {
-              Text(this.status)
-                .fontSize(12)
-                .fontColor(this.applying ? T.sub : (this.statusOk ? T.green : T.accent))
-                .lineHeight(18)
-            } else {
-              Text(this.ip.length === 0 ? '还没有连接时钟。点右上角「保存」会先收进「我的表盘」，连上时钟后再应用。' :
-                '点右上角「保存」，表盘会收进「我的表盘」并应用到时钟。分享在「我的表盘」里。')
-                .fontSize(12)
-                .fontColor(T.dim)
-                .lineHeight(18)
+      if (this.wide) {
+        // 宽屏：调样式时预览一直在左边看得到
+        Row({ space: 16 }) {
+          Scroll() {
+            Column({ space: 14 }) {
+              this.previewCard()
+              this.photoCard()
+              this.statusNote()
             }
+            .width('100%')
           }
-          .width('100%')
-          .padding({ bottom: 28 })
+          .scrollBar(BarState.Off)
+          .align(Alignment.Top)
+          .width(480)
+          .height('100%')
+
+          Scroll() {
+            Column({ space: 14 }) {
+              this.timeCard()
+              this.backingCard()
+              this.effectCard()
+            }
+            .width('100%')
+            .padding({ bottom: 28 })
+          }
+          .scrollBar(BarState.Off)
+          .align(Alignment.Top)
+          .layoutWeight(1)
+          .height('100%')
         }
         .width('100%')
-        .constraintSize({ maxWidth: T.maxW })
+        .constraintSize({ maxWidth: T.maxWideW })
         .padding({ left: 16, right: 16 })
+        .layoutWeight(1)
+      } else {
+        Scroll() {
+          Column({ space: 14 }) {
+            this.previewCard()
+            this.photoCard()
+            this.timeCard()
+            this.backingCard()
+            this.effectCard()
+            this.statusNote()
+          }
+          .width('100%')
+          .constraintSize({ maxWidth: T.maxW })
+          .padding({ left: 16, right: 16 })
+        }
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+        .layoutWeight(1)
       }
-      .scrollBar(BarState.Off)
-      .align(Alignment.Top)
-      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-      .layoutWeight(1)
     }
     .width('100%')
     .height('100%')
     .backgroundColor(T.bg)
+    .onAreaChange((o: Area, n: Area) => {
+      const w: boolean = T.isWide(Number(n.width));
+      if (w !== this.wide) {
+        this.wide = w;
+      }
+    })
   }
 }

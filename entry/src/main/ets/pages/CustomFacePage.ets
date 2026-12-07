@@ -1,3 +1,4 @@
+import { BusinessError } from '@kit.BasicServicesKit';
 import { T, Card, AppBar, PrimaryButton, GhostButton } from '../components/UI';
 import { FaceCover } from '../components/FaceCover';
 import { Ui } from '../common/Ui';
@@ -12,8 +13,10 @@ import { CUSTOM_FACE_ID, faceTitle } from '../model/Faces';
 import { DecodedFace, decodeFace, renderFace } from '../model/CustomFace';
 import { FaceFileParam } from '../model/Route';
 
-/** 「我的表盘」每行几个 */
-const LIBRARY_COLUMNS: number = 3;
+/** 「我的表盘」每个缩略图大约占的宽度（含间距），列数按卡片宽度算，至少 3 列 */
+const LIBRARY_TILE_W: number = 140;
+const LIBRARY_MIN_COLUMNS: number = 3;
+const LIBRARY_MAX_COLUMNS: number = 8;
 /** 固件 v4.4 起提供 28 号自定义表盘 */
 const MIN_VERSION: number = 4.4;
 const PREVIEW_SIZE: number = 192;
@@ -42,6 +45,9 @@ struct CustomFacePage {
   /** 导入弹窗（半屏面板）是否显示 */
   @State showSheet: boolean = false;
   @State importName: string = '';
+  /** 弹窗里正在改名（名字变成输入框） */
+  @State renaming: boolean = false;
+  @State nameDraft: string = '';
   /** 最近一次应用到时钟的结果，常驻显示在顶部卡片里 */
   @State lastResult: string = '';
   @State statusOk: boolean = false;
@@ -50,6 +56,9 @@ struct CustomFacePage {
   @State faces: LibraryFace[] = [];
   /** 缩略图换了以后自增，让列表刷新 */
   @State thumbRev: number = 0;
+  @State libraryColumns: number = LIBRARY_MIN_COLUMNS;
+  /** 宽屏（平板横屏、PC）时两栏：左边操作，右边「我的表盘」 */
+  @State wide: boolean = false;
   private thumbs: Map<string, image.PixelMap> = new Map<string, image.PixelMap>();
   private imported: DecodedFace | null = null;
   private shownOnce: boolean = false;
@@ -138,18 +147,25 @@ struct CustomFacePage {
     return this.thumbRev >= 0 ? this.thumbs.get(id) : undefined;
   }
 
-  /** 按行分组，每行 LIBRARY_COLUMNS 个，最后一行补空位 */
+  /** 按行分组，每行 libraryColumns 个，最后一行补空位 */
   private libraryRows(): LibraryFace[][] {
     const rows: LibraryFace[][] = [];
-    for (let i = 0; i < this.faces.length; i += LIBRARY_COLUMNS) {
-      rows.push(this.faces.slice(i, i + LIBRARY_COLUMNS));
+    for (let i = 0; i < this.faces.length; i += this.libraryColumns) {
+      rows.push(this.faces.slice(i, i + this.libraryColumns));
     }
     return rows;
   }
 
+  private onLibraryWidth(w: number): void {
+    const n: number = Math.max(LIBRARY_MIN_COLUMNS, Math.min(LIBRARY_MAX_COLUMNS, Math.floor((w + 10) / LIBRARY_TILE_W)));
+    if (n !== this.libraryColumns) {
+      this.libraryColumns = n;
+    }
+  }
+
   private fillers(row: LibraryFace[]): number[] {
     const out: number[] = [];
-    for (let i = row.length; i < LIBRARY_COLUMNS; i++) {
+    for (let i = row.length; i < this.libraryColumns; i++) {
       out.push(i);
     }
     return out;
@@ -168,6 +184,7 @@ struct CustomFacePage {
     this.imported = decoded;
     this.importName = name;
     this.sheetFaceId = faceId;
+    this.renaming = false;
     this.importNote = decoded.hasAppearance ? '' : '旧版表盘文件，预览只显示照片；导入后以时钟显示为准。';
     this.status = '';
     this.statusOk = false;
@@ -199,6 +216,18 @@ struct CustomFacePage {
       this.toast((e as Error).message.length > 0 ? (e as Error).message : '保存失败');
       return false;
     }
+  }
+
+  private commitRename(): void {
+    const name: string = FaceLibrary.rename(this.sheetFaceId, this.nameDraft);
+    if (name.length === 0) {
+      this.toast('名字不能为空');
+      return;
+    }
+    this.importName = name;
+    this.renaming = false;
+    this.reloadLibrary();
+    this.toast('已重命名');
   }
 
   private confirmDelete(): void {
@@ -241,7 +270,7 @@ struct CustomFacePage {
       this.error = '';
     } catch (e) {
       if (!silent) {
-        this.error = (e as Error).message;
+        this.error = ClockService.errorText(e as BusinessError);
       }
     } finally {
       this.loading = false;
@@ -319,6 +348,7 @@ struct CustomFacePage {
 
   /** 弹窗关闭后清掉导入的内容 */
   private cancelImport(): void {
+    this.renaming = false;
     this.imported = null;
     this.importNote = '';
     this.status = '';
@@ -527,6 +557,7 @@ struct CustomFacePage {
                     .textAlign(TextAlign.Center)
                 }
                 .layoutWeight(1)
+                .hoverEffect(HoverEffect.Highlight)
                 .onClick(() => {
                   this.openLibraryFace(f);
                 })
@@ -537,8 +568,8 @@ struct CustomFacePage {
             }
             .width('100%')
             .alignItems(VerticalAlign.Top)
-          }, (row: LibraryFace[]) => row.map((f: LibraryFace) => `${f.id}_${f.updated}`).join('|') + `_${this.thumbRev}`)
-          Text('只是本机收藏的表盘，点一个可以应用到时钟、编辑、分享或删除。')
+          }, (row: LibraryFace[]) => row.map((f: LibraryFace) => `${f.id}_${f.updated}`).join('|') + `_${this.thumbRev}_${this.libraryColumns}`)
+          Text('只是本机收藏的表盘，点一个可以应用到时钟、编辑、重命名、分享或删除。')
             .fontSize(11)
             .fontColor(T.dim)
             .lineHeight(16)
@@ -546,6 +577,9 @@ struct CustomFacePage {
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
+      .onAreaChange((o: Area, n: Area) => {
+        this.onLibraryWidth(Number(n.width));
+      })
     }
   }
 
@@ -594,11 +628,66 @@ struct CustomFacePage {
         .onDisAppear(() => {
           this.ready = false;
         })
-      Text(this.importName)
-        .fontSize(13)
-        .fontColor(T.text)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (this.renaming) {
+        // 改名：输入框旁边放明显的「保存 / 取消」，不只靠键盘回车
+        Row({ space: 8 }) {
+          TextInput({ text: this.nameDraft, placeholder: '表盘名字' })
+            .maxLength(FaceLibrary.MAX_NAME)
+            .defaultFocus(true)
+            .height(40)
+            .layoutWeight(1)
+            .fontColor(T.text)
+            .placeholderColor(T.dim)
+            .backgroundColor(T.bgSoft)
+            .borderRadius(10)
+            .onChange((v: string) => {
+              this.nameDraft = v;
+            })
+            .onSubmit(() => {
+              this.commitRename();
+            })
+          Text('保存')
+            .fontSize(14)
+            .fontColor(this.nameDraft.trim().length > 0 ? T.accent : T.dim)
+            .padding({ left: 8, right: 8, top: 8, bottom: 8 })
+            .hoverEffect(HoverEffect.Highlight)
+            .onClick(() => {
+              this.commitRename();
+            })
+          Text('取消')
+            .fontSize(14)
+            .fontColor(T.sub)
+            .padding({ left: 4, right: 4, top: 8, bottom: 8 })
+            .hoverEffect(HoverEffect.Highlight)
+            .onClick(() => {
+              this.renaming = false;
+            })
+        }
+        .width('100%')
+      } else {
+        Row({ space: 8 }) {
+          Text(this.importName)
+            .fontSize(13)
+            .fontColor(T.text)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .flexShrink(1)
+          if (this.sheetFaceId.length > 0) {
+            Text('重命名')
+              .fontSize(12)
+              .fontColor(T.accent)
+              .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+              .backgroundColor(T.accentSoft)
+              .borderRadius(8)
+              .hoverEffect(HoverEffect.Highlight)
+              .onClick(() => {
+                this.nameDraft = this.importName;
+                this.renaming = true;
+              })
+          }
+        }
+        .justifyContent(FlexAlign.Center)
+      }
       if (this.importNote.length > 0) {
         Text(this.importNote).fontSize(11).fontColor(T.accent).lineHeight(16).width('100%')
       }
@@ -653,6 +742,57 @@ struct CustomFacePage {
     .padding({ left: 20, right: 20, top: 4, bottom: 28 })
   }
 
+  /** 制作、导入、恢复默认，以及文件格式说明 */
+  @Builder
+  actionCards() {
+    Card({ title: '制作表盘' }) {
+      Column({ space: 10 }) {
+        Text('选一张照片裁成 64×64，设置时间的位置、字体、颜色、底板和附加动画，做好后应用到时钟，或分享给朋友。')
+          .fontSize(12)
+          .fontColor(T.sub)
+          .lineHeight(18)
+        GhostButton({ text: '制作新表盘', onTap: () => {
+          Ui.push(this.getUIContext(), 'pages/CustomFaceEditorPage', new FaceFileParam(this.ip, ''));
+        } })
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+
+    this.importCard()
+
+    if (this.connected()) {
+      Card({ title: '恢复默认' }) {
+        Column({ space: 10 }) {
+          Text('清除时钟上保存的自定义表盘，28 号表盘恢复成默认样式。')
+            .fontSize(12)
+            .fontColor(T.sub)
+            .lineHeight(18)
+          GhostButton({
+            text: this.resetting ? '正在恢复…' : '恢复默认表盘',
+            color: T.red,
+            onTap: () => {
+              if (this.canWrite()) {
+                this.confirmReset();
+              }
+            }
+          })
+          if (this.resetStatus.length > 0) {
+            Text(this.resetStatus).fontSize(12).fontColor(T.sub).lineHeight(18)
+          }
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
+
+    Text('自定义表盘文件（.cwf）与时钟自带网页的表盘制作页通用，可以互相导入。')
+      .fontSize(10)
+      .fontColor(T.dim)
+      .lineHeight(15)
+      .padding({ bottom: 28 })
+  }
+
   build() {
     Column() {
       AppBar({ title: '自定义表盘', onBack: () => {
@@ -667,74 +807,68 @@ struct CustomFacePage {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       } else {
-        Scroll() {
-          Column({ space: 14 }) {
-            this.statusCard()
-
-            this.libraryCard()
-
-            Card({ title: '制作表盘' }) {
-              Column({ space: 10 }) {
-                Text('选一张照片裁成 64×64，设置时间的位置、字体、颜色、底板和附加动画，做好后应用到时钟，或分享给朋友。')
-                  .fontSize(12)
-                  .fontColor(T.sub)
-                  .lineHeight(18)
-                GhostButton({ text: '制作新表盘', onTap: () => {
-                  Ui.push(this.getUIContext(), 'pages/CustomFaceEditorPage', new FaceFileParam(this.ip, ''));
-                } })
+        if (this.wide) {
+          // 宽屏：左栏状态和操作，右栏「我的表盘」，各自滚动
+          Row({ space: 16 }) {
+            Scroll() {
+              Column({ space: 14 }) {
+                this.statusCard()
+                this.actionCards()
               }
               .width('100%')
-              .alignItems(HorizontalAlign.Start)
             }
+            .scrollBar(BarState.Off)
+            .align(Alignment.Top)
+            .width(400)
+            .height('100%')
 
-            this.importCard()
-
-            if (this.connected()) {
-              Card({ title: '恢复默认' }) {
-                Column({ space: 10 }) {
-                  Text('清除时钟上保存的自定义表盘，28 号表盘恢复成默认样式。')
-                    .fontSize(12)
-                    .fontColor(T.sub)
-                    .lineHeight(18)
-                  GhostButton({
-                    text: this.resetting ? '正在恢复…' : '恢复默认表盘',
-                    color: T.red,
-                    onTap: () => {
-                      if (this.canWrite()) {
-                        this.confirmReset();
-                      }
-                    }
-                  })
-                  if (this.resetStatus.length > 0) {
-                    Text(this.resetStatus).fontSize(12).fontColor(T.sub).lineHeight(18)
-                  }
-                }
-                .width('100%')
-                .alignItems(HorizontalAlign.Start)
+            Scroll() {
+              Column() {
+                this.libraryCard()
               }
-            }
-
-            Text('自定义表盘文件（.cwf）与时钟自带网页的表盘制作页通用，可以互相导入。')
-              .fontSize(10)
-              .fontColor(T.dim)
-              .lineHeight(15)
+              .width('100%')
               .padding({ bottom: 28 })
+            }
+            .scrollBar(BarState.Off)
+            .align(Alignment.Top)
+            .layoutWeight(1)
+            .height('100%')
           }
           .width('100%')
-          .constraintSize({ maxWidth: T.maxW })
+          .constraintSize({ maxWidth: T.maxWideW })
           .padding({ left: 16, right: 16 })
+          .layoutWeight(1)
+        } else {
+          Scroll() {
+            Column({ space: 14 }) {
+              this.statusCard()
+              this.libraryCard()
+              this.actionCards()
+            }
+            .width('100%')
+            .constraintSize({ maxWidth: T.maxW })
+            .padding({ left: 16, right: 16 })
+          }
+          .scrollBar(BarState.Off)
+          .align(Alignment.Top)
+          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+          .layoutWeight(1)
         }
-        .scrollBar(BarState.Off)
-        .align(Alignment.Top)
-        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
-        .layoutWeight(1)
       }
     }
     .width('100%')
     .height('100%')
     .backgroundColor(T.bg)
+    .onAreaChange((o: Area, n: Area) => {
+      const w: boolean = T.isWide(Number(n.width));
+      if (w !== this.wide) {
+        this.wide = w;
+      }
+    })
     .bindSheet($$this.showSheet, this.importSheet(), {
       height: SheetSize.FIT_CONTENT,
+      // 宽屏居中弹出，窄屏从底部弹出
+      preferType: this.wide ? SheetType.CENTER : SheetType.BOTTOM,
       title: { title: this.sheetFaceId.length > 0 ? '我的表盘' : '导入表盘' },
       backgroundColor: T.card,
       dragBar: true,

@@ -1,3 +1,4 @@
+import { BusinessError } from '@kit.BasicServicesKit';
 import {
   T, Card, AppBar, InfoRow, ToggleRow, Segmented, SliderRow, PrimaryButton, GhostButton, Dot, Chip
 } from '../components/UI';
@@ -58,6 +59,9 @@ struct ConfigPage {
   /** 表盘页的改动正在写入时钟 */
   @State faceBusy: boolean = false;
   @State faceColumns: string = '1fr 1fr 1fr';
+  /** 宽屏（平板横屏、PC）时各标签改成两栏 */
+  @State wide: boolean = false;
+  private tabsCtl: TabsController = new TabsController();
   private shownOnce: boolean = false;
   private flushTimer: number = -1;
   private hintTimer: number = -1;
@@ -110,9 +114,36 @@ struct ConfigPage {
       this.shownOnce = true;
       return;
     }
-    if (!this.loading && this.error.length === 0) {
-      this.syncFromDevice();
+    if (this.loading) {
+      return;
     }
+    if (this.error.length === 0) {
+      this.syncFromDevice();
+    } else {
+      this.retryQuietly();
+    }
+  }
+
+  /** 连不上时钟：表盘标签照常显示（预览可看、自定义表盘可用），切换和设置置灰；配置、维护标签显示重试 */
+  private offline(): boolean {
+    return this.error.length > 0;
+  }
+
+  /** 不显示加载圈地再连一次，连上了就恢复正常界面 */
+  private async retryQuietly(): Promise<void> {
+    try {
+      const c: ClockConfig = await ClockService.fetchConfig(this.ip);
+      this.cfg = c.copy();
+      this.orig = c.copy();
+      this.error = '';
+      this.rememberVersion(c);
+    } catch (e) {
+      // 还是连不上，保持离线界面
+    }
+  }
+
+  private isCurrent(id: number): boolean {
+    return !this.offline() && this.orig.clockFace === id;
   }
 
   onPageHide(): void {
@@ -146,7 +177,7 @@ struct ConfigPage {
       this.orig = c.copy();
       this.rememberVersion(c);
     } catch (e) {
-      this.error = (e as Error).message;
+      this.error = ClockService.errorText(e as BusinessError);
     } finally {
       this.loading = false;
     }
@@ -409,7 +440,7 @@ struct ConfigPage {
   }
 
   private onFaceGridWidth(w: number): void {
-    const n: number = Math.max(3, Math.min(6, Math.floor((w + 10) / 120)));
+    const n: number = Math.max(3, Math.min(8, Math.floor((w + 10) / 120)));
     const cols: string[] = [];
     for (let i = 0; i < n; i++) {
       cols.push('1fr');
@@ -1009,6 +1040,7 @@ struct ConfigPage {
         Text('›').fontSize(22).fontColor(T.dim)
       }
       .width('100%')
+      .hoverEffect(HoverEffect.Highlight)
       .onClick(() => {
         Ui.push(this.getUIContext(), 'pages/CustomFacePage', new FaceFileParam(this.ip, ''));
       })
@@ -1021,13 +1053,15 @@ struct ConfigPage {
       Column({ space: 10 }) {
         Segmented({
           options: ['关闭', '顺序', '随机'],
-          selected: this.orig.autoChange,
-          usable: !this.faceBusy,
+          selected: this.offline() ? -1 : this.orig.autoChange,
+          usable: !this.faceBusy && !this.offline(),
           onSelect: (i: number) => {
             this.setAutoChange(i);
           }
         })
-        if (this.orig.autoChange !== 0) {
+        if (this.offline()) {
+          Text('连不上时钟，现在看不到也改不了，连上后再设置。').fontSize(11).fontColor(T.dim)
+        } else if (this.orig.autoChange !== 0) {
           Text('更换间隔').fontSize(13).fontColor(T.text).padding({ top: 4 })
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(INTERVALS, (v: number, i: number) => {
@@ -1043,7 +1077,7 @@ struct ConfigPage {
               Chip({ label: `${this.orig.autoInterval} 分钟`, selected: true })
             }
           }
-          Text(`参与轮换的表盘在下方「轮换范围」里勾选，现在选了 ${this.enabledCount()} 个。`)
+          Text(`参与轮换的表盘在${this.wide ? '右侧' : '下方'}「轮换范围」里勾选，现在选了 ${this.enabledCount()} 个。`)
             .fontSize(11)
             .fontColor(T.dim)
         }
@@ -1059,7 +1093,7 @@ struct ConfigPage {
       Stack({ alignContent: Alignment.TopEnd }) {
         FaceCover({ faceId: f.id, fill: true })
 
-        if (this.orig.clockFace === f.id) {
+        if (this.isCurrent(f.id)) {
           Text('当前')
             .fontSize(9)
             .fontColor(T.onAccent)
@@ -1080,22 +1114,27 @@ struct ConfigPage {
         }
       }
       .width('100%')
-      .opacity(this.faceMode === 1 && !this.faceOn(f.id - 1) ? 0.35 : 1)
+      .opacity(this.offline() ? 0.55 : (this.faceMode === 1 && !this.faceOn(f.id - 1) ? 0.35 : 1))
       .borderRadius(12)
       .border({
-        width: this.orig.clockFace === f.id ? 2 : 1,
-        color: this.orig.clockFace === f.id ? T.accent : T.line
+        width: this.isCurrent(f.id) ? 2 : 1,
+        color: this.isCurrent(f.id) ? T.accent : T.line
       })
 
       Text(f.title())
         .fontSize(11)
-        .fontColor(this.orig.clockFace === f.id ? T.text : T.sub)
+        .fontColor(this.isCurrent(f.id) ? T.text : T.sub)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
     }
     .width('100%')
+    .hoverEffect(HoverEffect.Highlight)
     .onClick(() => {
+      if (this.offline()) {
+        this.toast('连不上时钟，连上后才能切换表盘');
+        return;
+      }
       if (this.faceMode === 1) {
         this.toggleFace(f.id - 1);
       } else {
@@ -1109,12 +1148,14 @@ struct ConfigPage {
     Column({ space: 12 }) {
       Segmented({
         options: ['切换表盘', '轮换范围'],
-        selected: this.faceMode,
+        selected: this.offline() ? 0 : this.faceMode,
+        usable: !this.offline(),
         onSelect: (i: number) => {
           this.faceMode = i;
         }
       })
-      Text(this.faceMode === 0 ? '点表盘立即切换。' : `点表盘勾选是否参与自动换表盘，已选 ${this.enabledCount()} 个，至少保留 ${MIN_ENABLED} 个。`)
+      Text(this.offline() ? '连不上时钟，现在只能看预览；切换表盘、勾选轮换范围要等连上之后。' :
+        (this.faceMode === 0 ? '点表盘立即切换。' : `点表盘勾选是否参与自动换表盘，已选 ${this.enabledCount()} 个，至少保留 ${MIN_ENABLED} 个。`))
         .fontSize(11)
         .fontColor(T.dim)
         .width('100%')
@@ -1232,63 +1273,212 @@ struct ConfigPage {
 
   @Builder
   configTab() {
+    if (this.offline()) {
+      this.offlineBlock()
+    } else {
+      this.configScroll()
+    }
+  }
+
+  @Builder
+  configScroll() {
     Scroll() {
       Column({ space: 14 }) {
-        this.brightnessSection()
-        this.nightSection()
-        this.timeSection()
-        this.timezoneSection()
-        this.hardwareSection()
+        if (this.wide) {
+          Row({ space: 14 }) {
+            Column({ space: 14 }) {
+              this.brightnessSection()
+              this.nightSection()
+            }
+            .layoutWeight(1)
+
+            Column({ space: 14 }) {
+              this.timeSection()
+              this.timezoneSection()
+              this.hardwareSection()
+            }
+            .layoutWeight(1)
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Top)
+        } else {
+          this.brightnessSection()
+          this.nightSection()
+          this.timeSection()
+          this.timezoneSection()
+          this.hardwareSection()
+        }
         Text('改动会立即写入时钟：滑块松手后写入，输入框改完按回车或点别处后写入。写入后会重新读取一遍，时钟修正过的取值以读回的为准。')
           .fontSize(10)
           .fontColor(T.dim)
           .lineHeight(15)
+          .width('100%')
           .padding({ bottom: 28 })
       }
       .width('100%')
-      .constraintSize({ maxWidth: T.maxW })
+      .constraintSize({ maxWidth: this.wide ? T.maxWideW : T.maxW })
       .padding({ left: 16, right: 16, top: 12 })
     }
     .scrollBar(BarState.Off)
     .align(Alignment.Top)
     .width('100%')
     .height('100%')
+  }
+
+  /** 表盘标签顶部：连不上时钟的提示 + 重试 */
+  @Builder
+  offlineCard() {
+    Card({ title: '连不上这台时钟' }) {
+      Column({ space: 10 }) {
+        Text(this.error).fontSize(12).fontColor(T.sub).lineHeight(18)
+        Text('表盘预览可以照常看，「自定义表盘」里的制作、导入、分享和「我的表盘」也都能用；切换表盘和自动换表盘要连上时钟后才能改。')
+          .fontSize(11)
+          .fontColor(T.dim)
+          .lineHeight(16)
+        GhostButton({ text: '重试', onTap: () => {
+          this.reload();
+        } })
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  /** 配置、维护标签连不上时钟时的内容 */
+  @Builder
+  offlineBlock() {
+    Column({ space: 14 }) {
+      Text('连不上这台时钟').fontSize(16).fontColor(T.text)
+      Text(this.error).fontSize(12).fontColor(T.sub).textAlign(TextAlign.Center)
+      Text('请确认本机和时钟连的是同一个 WiFi。时钟重启后 IP 可能会变，可以回首页重新查找。')
+        .fontSize(12)
+        .fontColor(T.dim)
+        .lineHeight(18)
+        .textAlign(TextAlign.Center)
+      PrimaryButton({ text: '重试', onTap: () => {
+        this.reload();
+      } })
+      Text('如果时钟刚更新过固件、App 暂时读不了设置，可以回首页点时钟卡片上的「网页」，用时钟自带的网页设置。')
+        .fontSize(11)
+        .fontColor(T.dim)
+        .lineHeight(16)
+        .textAlign(TextAlign.Center)
+    }
+    .width('100%')
+    .height('100%')
+    .constraintSize({ maxWidth: 480 })
+    .padding(32)
+    .justifyContent(FlexAlign.Center)
+  }
+
+  @Builder
+  faceSideColumn() {
+    FaceNotice()
+    if (this.offline()) {
+      this.offlineCard()
+    } else {
+      this.currentFaceCard()
+    }
+    this.customFaceEntry()
+    this.autoChangeCard()
+  }
+
+  @Builder
+  faceFootnote() {
+    Text('点了就直接写入时钟。预览图来自 ClockWise Plus 文档站，实际画面以时钟屏幕为准。')
+      .fontSize(10)
+      .fontColor(T.dim)
+      .lineHeight(15)
+      .width('100%')
+      .padding({ bottom: 28 })
   }
 
   @Builder
   faceTab() {
-    Scroll() {
-      Column({ space: 14 }) {
-        FaceNotice()
-        this.currentFaceCard()
-        this.customFaceEntry()
-        this.autoChangeCard()
-        this.faceListSection()
-        Text('点了就直接写入时钟。预览图来自 ClockWise Plus 文档站，实际画面以时钟屏幕为准。')
-          .fontSize(10)
-          .fontColor(T.dim)
-          .lineHeight(15)
-          .padding({ bottom: 28 })
+    if (this.wide) {
+      // 宽屏：左栏当前表盘和设置固定，右栏表盘列表单独滚动
+      Row({ space: 16 }) {
+        Scroll() {
+          Column({ space: 14 }) {
+            this.faceSideColumn()
+          }
+          .width('100%')
+          .padding({ top: 12, bottom: 28 })
+        }
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+        .width(380)
+        .height('100%')
+
+        Scroll() {
+          Column({ space: 14 }) {
+            this.faceListSection()
+            this.faceFootnote()
+          }
+          .width('100%')
+          .padding({ top: 12 })
+        }
+        .scrollBar(BarState.Off)
+        .align(Alignment.Top)
+        .layoutWeight(1)
+        .height('100%')
       }
       .width('100%')
-      .constraintSize({ maxWidth: T.maxW })
-      .padding({ left: 16, right: 16, top: 12 })
+      .height('100%')
+      .constraintSize({ maxWidth: T.maxWideW })
+      .padding({ left: 16, right: 16 })
+    } else {
+      Scroll() {
+        Column({ space: 14 }) {
+          this.faceSideColumn()
+          this.faceListSection()
+          this.faceFootnote()
+        }
+        .width('100%')
+        .constraintSize({ maxWidth: T.maxW })
+        .padding({ left: 16, right: 16, top: 12 })
+      }
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
+      .width('100%')
+      .height('100%')
     }
-    .scrollBar(BarState.Off)
-    .align(Alignment.Top)
-    .width('100%')
-    .height('100%')
   }
 
   @Builder
   maintainTab() {
+    if (this.offline()) {
+      this.offlineBlock()
+    } else {
+      this.maintainScroll()
+    }
+  }
+
+  @Builder
+  maintainScroll() {
     Scroll() {
       Column({ space: 14 }) {
-        this.overview()
-        this.systemSection()
+        if (this.wide) {
+          Row({ space: 14 }) {
+            Column() {
+              this.overview()
+            }
+            .layoutWeight(1)
+
+            Column() {
+              this.systemSection()
+            }
+            .layoutWeight(1)
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Top)
+        } else {
+          this.overview()
+          this.systemSection()
+        }
       }
       .width('100%')
-      .constraintSize({ maxWidth: T.maxW })
+      .constraintSize({ maxWidth: this.wide ? T.maxWideW : T.maxW })
       .padding({ left: 16, right: 16, top: 12, bottom: 28 })
     }
     .scrollBar(BarState.Off)
@@ -1310,9 +1500,31 @@ struct ConfigPage {
         .borderRadius(2)
         .backgroundColor(this.tab === index ? T.accent : Color.Transparent)
     }
-    .width('100%')
+    .layoutWeight(1)
     .height('100%')
     .justifyContent(FlexAlign.Center)
+    .hoverEffect(HoverEffect.Highlight)
+    .onClick(() => {
+      this.tabsCtl.changeIndex(index);
+      this.tab = index;
+    })
+  }
+
+  /** 标签栏：和下面的内容一样居中，宽屏时不会铺满整行 */
+  @Builder
+  tabBar() {
+    Column() {
+      Row() {
+        this.tabTitle('表盘', TAB_FACES)
+        this.tabTitle('配置', TAB_CONFIG)
+        this.tabTitle('维护', TAB_MAINTAIN)
+      }
+      .width('100%')
+      .height(46)
+      .constraintSize({ maxWidth: 560 })
+      Divider().color(T.line)
+    }
+    .width('100%')
   }
 
   build() {
@@ -1334,52 +1546,23 @@ struct ConfigPage {
         .width('100%')
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
-      } else if (this.error.length > 0) {
-        Column({ space: 14 }) {
-          Text('连不上这台时钟').fontSize(16).fontColor(T.text)
-          Text(this.error).fontSize(12).fontColor(T.sub).textAlign(TextAlign.Center)
-          Text('请确认本机和时钟连的是同一个 WiFi。时钟重启后 IP 可能会变，可以回首页重新查找。')
-            .fontSize(12)
-            .fontColor(T.dim)
-            .lineHeight(18)
-            .textAlign(TextAlign.Center)
-          PrimaryButton({ text: '重试', onTap: () => {
-            this.reload();
-          } })
-          Text('如果时钟刚更新过固件、App 暂时读不了设置，可以回首页点时钟卡片上的「网页」，用时钟自带的网页设置。')
-            .fontSize(11)
-            .fontColor(T.dim)
-            .lineHeight(16)
-            .textAlign(TextAlign.Center)
-        }
-        .width('100%')
-        .constraintSize({ maxWidth: 480 })
-        .padding(32)
-        .layoutWeight(1)
-        .justifyContent(FlexAlign.Center)
       } else {
-        Tabs({ barPosition: BarPosition.Start, index: this.tab }) {
+        this.tabBar()
+        Tabs({ barPosition: BarPosition.Start, index: this.tab, controller: this.tabsCtl }) {
           TabContent() {
             this.faceTab()
           }
-          .tabBar(this.tabTitle('表盘', TAB_FACES))
 
           TabContent() {
             this.configTab()
           }
-          .tabBar(this.tabTitle('配置', TAB_CONFIG))
 
           TabContent() {
             this.maintainTab()
           }
-          .tabBar(this.tabTitle('维护', TAB_MAINTAIN))
         }
-        .barMode(BarMode.Fixed)
-        .barHeight(46)
-        .barWidth('100%')
-        .barBackgroundColor(T.bg)
+        .barHeight(0)
         .animationDuration(220)
-        .divider({ strokeWidth: 1, color: T.line })
         .onChange((i: number) => {
           this.tab = i;
         })
@@ -1390,5 +1573,11 @@ struct ConfigPage {
     .width('100%')
     .height('100%')
     .backgroundColor(T.bg)
+    .onAreaChange((o: Area, n: Area) => {
+      const w: boolean = T.isWide(Number(n.width));
+      if (w !== this.wide) {
+        this.wide = w;
+      }
+    })
   }
 }

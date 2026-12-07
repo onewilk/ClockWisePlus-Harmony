@@ -23,6 +23,14 @@ export class T {
   static readonly blue: string = '#5AC8FA';
   /** 平板 / 2in1 上内容区的最大宽度，避免整页拉得过宽 */
   static readonly maxW: number = 720;
+  /** 宽屏断点：内容区宽度到这里就改成两栏（和系统 lg 断点一致：平板横屏、PC） */
+  static readonly wideBreak: number = 840;
+  /** 宽屏两栏时内容区的最大宽度 */
+  static readonly maxWideW: number = 1200;
+
+  static isWide(width: number): boolean {
+    return width >= T.wideBreak;
+  }
 }
 
 @Builder
@@ -143,6 +151,7 @@ export struct Segmented {
           .height(36)
           .backgroundColor(this.selected === i ? T.accent : T.bgSoft)
           .borderRadius(10)
+          .hoverEffect(HoverEffect.Highlight)
           .onClick(() => {
             if (this.usable && this.selected !== i) {
               this.onSelect(i);
@@ -236,6 +245,7 @@ export struct PrimaryButton {
     .height(48)
     .backgroundColor(this.active ? T.accent : T.disabled)
     .borderRadius(14)
+    .hoverEffect(this.active ? HoverEffect.Highlight : HoverEffect.None)
     .onClick(() => {
       if (this.active && !this.loading) {
         this.onTap();
@@ -261,6 +271,7 @@ export struct GhostButton {
       .borderRadius(12)
       .backgroundColor(T.cardHi)
       .border({ width: 1, color: T.line })
+      .hoverEffect(HoverEffect.Highlight)
       .onClick(() => {
         this.onTap();
       })
@@ -356,6 +367,7 @@ export struct Chip {
       .backgroundColor(this.selected ? T.accent : T.bgSoft)
       .borderRadius(8)
       .margin({ right: 8, bottom: 8 })
+      .hoverEffect(HoverEffect.Highlight)
       .onClick(() => {
         this.onTap();
       })

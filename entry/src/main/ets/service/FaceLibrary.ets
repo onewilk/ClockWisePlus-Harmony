@@ -184,6 +184,26 @@ export class FaceLibrary {
     return FaceLibrary.add(bytes, name);
   }
 
+  /** 名字最长多少个字 */
+  static readonly MAX_NAME: number = 30;
+
+  /** 改名。返回实际保存的名字（去掉首尾空格、截到 MAX_NAME）；名字为空或表盘不存在时返回空串 */
+  static rename(id: string, name: string): string {
+    const n: string = name.trim().substring(0, FaceLibrary.MAX_NAME);
+    if (n.length === 0) {
+      return '';
+    }
+    const list: LibraryFace[] = FaceLibrary.loadIndex();
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === id) {
+        list[i].name = n;
+        FaceLibrary.saveIndex(list);
+        return n;
+      }
+    }
+    return '';
+  }
+
   /** 排到最前（刚应用过） */
   static touch(id: string): void {
     const list: LibraryFace[] = FaceLibrary.loadIndex();

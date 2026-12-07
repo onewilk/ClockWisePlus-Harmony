@@ -1,7 +1,27 @@
+import { BusinessError } from '@kit.BasicServicesKit';
 import { ClockHttp, HttpResult } from './ClockHttp';
 import { ClockConfig, SetField } from '../model/ClockConfig';
 
 export class ClockService {
+  /** 把网络库的英文错误（如 Operation timeout）换成看得懂的中文；自己抛出的中文错误原样返回 */
+  static errorText(e: BusinessError): string {
+    const code: number | undefined = e.code;
+    const msg: string = e.message !== undefined && e.message !== null ? e.message : '';
+    if (code === 2300028) {
+      return '时钟没有回应（连接超时）';
+    }
+    if (code === 2300007) {
+      return '连不上这个地址，时钟可能关机了或者换了 IP';
+    }
+    if (code === 2300006) {
+      return '找不到这个地址';
+    }
+    if (/[\u4e00-\u9fa5]/.test(msg)) {
+      return msg;
+    }
+    return code !== undefined ? `网络错误（${code}）` : '网络错误';
+  }
+
   /** 手动输入的地址校验：IPv4（可带端口）或主机名 */
   static isValidHost(s: string): boolean {
     const v: string = s.trim();

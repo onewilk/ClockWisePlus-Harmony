@@ -45,6 +45,8 @@ const AUTO_REFRESH_MS: number = 30000;
 @Component
 struct Index {
   @State saved: SavedRow[] = [];
+  /** 宽屏（平板横屏、PC）时两栏 */
+  @State wide: boolean = false;
   @State devices: DiscoveredDevice[] = [];
   @State loading: boolean = false;
   @State scanning: boolean = false;
@@ -313,7 +315,8 @@ struct Index {
 
   private openFaces(): void {
     if (this.saved.length === 0) {
-      this.toast('请先连接一台时钟');
+      // 还没有时钟：直接进自定义表盘，我的表盘、制作、导入、分享都不需要连时钟
+      Ui.push(this.getUIContext(), 'pages/CustomFacePage', new FaceFileParam('', ''));
       return;
     }
     Ui.push(this.getUIContext(), 'pages/ConfigPage', new IpParam(this.saved[0].dev.ip, TAB_FACES));
@@ -408,6 +411,7 @@ struct Index {
     .backgroundColor(T.card)
     .borderRadius(16)
     .border({ width: 1, color: T.line })
+    .hoverEffect(HoverEffect.Highlight)
     .onClick(action)
   }
 
@@ -573,101 +577,141 @@ struct Index {
     .width('100%')
   }
 
+  @Builder
+  myClocksSection() {
+    if (this.saved.length > 0) {
+      Card({ title: '我的时钟', subtitle: '「网页」打开时钟自带的设置页 · 长按删除' }) {
+        Column({ space: 10 }) {
+          ForEach(this.saved, (r: SavedRow) => {
+            this.savedCard(r)
+          }, (r: SavedRow) => `${r.dev.ip}-${r.status}-${r.version}`)
+        }
+        .width('100%')
+      }
+    }
+  }
+
+  @Builder
+  nearbySection() {
+    Card({ title: '附近的时钟', subtitle: this.loading ? '正在查找…' : (this.scanning ? '正在扫描…' : '') }) {
+      Column({ space: 10 }) {
+        if (this.nearby().length === 0) {
+          Column({ space: 8 }) {
+            Text(this.statusText())
+              .fontSize(13)
+              .fontColor(T.sub)
+            if (this.message.length > 0 && !this.scanning && !this.loading) {
+              Text(this.message)
+                .fontSize(11)
+                .fontColor(T.dim)
+                .textAlign(TextAlign.Center)
+                .lineHeight(16)
+            }
+          }
+          .width('100%')
+          .padding({ top: 14, bottom: 14 })
+        } else {
+          ForEach(this.nearby(), (d: DiscoveredDevice) => {
+            this.deviceCard(d)
+          }, (d: DiscoveredDevice) => `${d.localIp}-${d.online}-${d.version}`)
+        }
+
+        Row({ space: 10 }) {
+          Text(this.loading ? '查找中…' : '云端查找')
+            .fontSize(13)
+            .fontColor(this.scanning ? T.dim : T.text)
+            .layoutWeight(1)
+            .height(42)
+            .textAlign(TextAlign.Center)
+            .backgroundColor(T.cardHi)
+            .borderRadius(12)
+            .onClick(() => {
+              this.refresh();
+            })
+          Text(this.scanning ? `扫描中 ${this.scanProgress}/253` : '扫描局域网')
+            .fontSize(13)
+            .fontColor(this.loading ? T.dim : T.text)
+            .layoutWeight(1)
+            .height(42)
+            .textAlign(TextAlign.Center)
+            .backgroundColor(T.cardHi)
+            .borderRadius(12)
+            .onClick(() => {
+              this.scanLan();
+            })
+        }
+        .width('100%')
+      }
+      .width('100%')
+    }
+  }
+
+  @Builder
+  manualSection() {
+    Card({ title: '找不到？' }) {
+      Column({ space: 14 }) {
+        Text('云端查找靠「本机和时钟的公网出口 IP 相同」来匹配，校园网、公司网络、VPN 下可能找不到。可以扫描当前网段，或者填写时钟屏幕上开机时显示的 IP。')
+          .fontSize(12)
+          .fontColor(T.sub)
+          .lineHeight(19)
+        this.manualBox()
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  @Builder
+  aboutEntry() {
+    GhostButton({ text: '使用说明与关于', onTap: () => {
+      Ui.push(this.getUIContext(), 'pages/AboutPage');
+    } })
+  }
+
+  @Builder
+  footerNote() {
+    Text('第三方客户端 · 设备与固件由 ClockWise Plus 项目提供')
+      .fontSize(10)
+      .fontColor(T.dim)
+      .width('100%')
+      .textAlign(TextAlign.Center)
+      .padding({ top: 4, bottom: 28 })
+  }
+
   build() {
     Column() {
       Scroll() {
         Column({ space: 16 }) {
           this.hero()
-          this.quickActions()
-
-          if (this.saved.length > 0) {
-            Card({ title: '我的时钟', subtitle: '「网页」打开时钟自带的设置页 · 长按删除' }) {
-              Column({ space: 10 }) {
-                ForEach(this.saved, (r: SavedRow) => {
-                  this.savedCard(r)
-                }, (r: SavedRow) => `${r.dev.ip}-${r.status}-${r.version}`)
+          if (this.wide) {
+            // 宽屏（平板横屏、PC）：左栏快捷入口和我的时钟，右栏找时钟和说明
+            Row({ space: 16 }) {
+              Column({ space: 16 }) {
+                this.quickActions()
+                this.myClocksSection()
               }
-              .width('100%')
-            }
-          }
+              .layoutWeight(1)
 
-          Card({ title: '附近的时钟', subtitle: this.loading ? '正在查找…' : (this.scanning ? '正在扫描…' : '') }) {
-            Column({ space: 10 }) {
-              if (this.nearby().length === 0) {
-                Column({ space: 8 }) {
-                  Text(this.statusText())
-                    .fontSize(13)
-                    .fontColor(T.sub)
-                  if (this.message.length > 0 && !this.scanning && !this.loading) {
-                    Text(this.message)
-                      .fontSize(11)
-                      .fontColor(T.dim)
-                      .textAlign(TextAlign.Center)
-                      .lineHeight(16)
-                  }
-                }
-                .width('100%')
-                .padding({ top: 14, bottom: 14 })
-              } else {
-                ForEach(this.nearby(), (d: DiscoveredDevice) => {
-                  this.deviceCard(d)
-                }, (d: DiscoveredDevice) => `${d.localIp}-${d.online}-${d.version}`)
+              Column({ space: 16 }) {
+                this.nearbySection()
+                this.manualSection()
+                this.aboutEntry()
               }
-
-              Row({ space: 10 }) {
-                Text(this.loading ? '查找中…' : '云端查找')
-                  .fontSize(13)
-                  .fontColor(this.scanning ? T.dim : T.text)
-                  .layoutWeight(1)
-                  .height(42)
-                  .textAlign(TextAlign.Center)
-                  .backgroundColor(T.cardHi)
-                  .borderRadius(12)
-                  .onClick(() => {
-                    this.refresh();
-                  })
-                Text(this.scanning ? `扫描中 ${this.scanProgress}/253` : '扫描局域网')
-                  .fontSize(13)
-                  .fontColor(this.loading ? T.dim : T.text)
-                  .layoutWeight(1)
-                  .height(42)
-                  .textAlign(TextAlign.Center)
-                  .backgroundColor(T.cardHi)
-                  .borderRadius(12)
-                  .onClick(() => {
-                    this.scanLan();
-                  })
-              }
-              .width('100%')
+              .layoutWeight(1)
             }
             .width('100%')
+            .alignItems(VerticalAlign.Top)
+          } else {
+            this.quickActions()
+            this.myClocksSection()
+            this.nearbySection()
+            this.manualSection()
+            this.aboutEntry()
           }
-
-          Card({ title: '找不到？' }) {
-            Column({ space: 14 }) {
-              Text('云端查找靠「本机和时钟的公网出口 IP 相同」来匹配，校园网、公司网络、VPN 下可能找不到。可以扫描当前网段，或者填写时钟屏幕上开机时显示的 IP。')
-                .fontSize(12)
-                .fontColor(T.sub)
-                .lineHeight(19)
-              this.manualBox()
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-
-          GhostButton({ text: '使用说明与关于', onTap: () => {
-            Ui.push(this.getUIContext(), 'pages/AboutPage');
-          } })
-
-          Text('第三方客户端 · 设备与固件由 ClockWise Plus 项目提供')
-            .fontSize(10)
-            .fontColor(T.dim)
-            .width('100%')
-            .textAlign(TextAlign.Center)
-            .padding({ top: 4, bottom: 28 })
+          this.footerNote()
         }
         .width('100%')
-        .constraintSize({ maxWidth: T.maxW })
+        .constraintSize({ maxWidth: this.wide ? T.maxWideW : T.maxW })
         .padding({ left: 16, right: 16 })
       }
       .scrollBar(BarState.Off)
@@ -678,5 +722,11 @@ struct Index {
     .width('100%')
     .height('100%')
     .backgroundColor(T.bg)
+    .onAreaChange((o: Area, n: Area) => {
+      const w: boolean = T.isWide(Number(n.width));
+      if (w !== this.wide) {
+        this.wide = w;
+      }
+    })
   }
 }
