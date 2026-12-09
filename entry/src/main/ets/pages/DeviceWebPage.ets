@@ -5,6 +5,7 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { T, AppBar, PrimaryButton, GhostButton } from '../components/UI';
 import { Ui } from '../common/Ui';
 import { WebParam } from '../model/Route';
+import { tr } from '../common/I18n';
 
 /**
  * 应用内的网页容器：时钟自带的网页（配置主页等），以及应用里所有外部链接
@@ -20,7 +21,7 @@ import { WebParam } from '../model/Route';
 @Component
 struct DeviceWebPage {
   @State url: string = '';
-  @State title: string = '时钟网页';
+  @State title: string = tr('web_title_default');
   @State progress: number = 0;
   @State loading: boolean = true;
   @State failed: boolean = false;
@@ -90,14 +91,14 @@ struct DeviceWebPage {
         }
         item.start(`${dir}/${Date.now()}_${name}`);
       } catch (e) {
-        this.toast('无法下载这个文件，可以点右上角用浏览器打开');
+        this.toast(tr('web_download_unsupported'));
       }
     });
     this.delegate.onDownloadFinish((item: webview.WebDownloadItem) => {
       this.saveToUser(item.getFullPath(), this.safeName(item.getSuggestedFileName()));
     });
     this.delegate.onDownloadFailed(() => {
-      this.toast('下载失败，可以点右上角用浏览器打开');
+      this.toast(tr('web_download_failed'));
     });
     try {
       this.controller.setDownloadDelegate(this.delegate);
@@ -128,9 +129,9 @@ struct DeviceWebPage {
         fs.closeSync(src);
         fs.closeSync(dst);
       }
-      this.toast(`已保存 ${name}`);
+      this.toast(tr('web_saved', String(name)));
     } catch (e) {
-      this.toast('保存失败，可以点右上角用浏览器打开');
+      this.toast(tr('web_save_failed'));
     } finally {
       try {
         fs.unlinkSync(path);
@@ -194,7 +195,7 @@ struct DeviceWebPage {
     Column() {
       AppBar({
         title: this.title,
-        actionText: '浏览器打开',
+        actionText: tr('web_browser_short'),
         onBack: () => {
           if (!this.onBackPress()) {
             Ui.back(this.getUIContext());
@@ -262,16 +263,16 @@ struct DeviceWebPage {
 
         if (this.failed) {
           Column({ space: 14 }) {
-            Text(this.failHint.length > 0 ? '网页加载失败' : '打不开时钟的网页').fontSize(16).fontColor(T.text)
-            Text(this.failHint.length > 0 ? this.failHint : '请确认本机和时钟连的是同一个 WiFi，并且时钟已开机联网。部分页面需要较新的固件。')
+            Text(this.failHint.length > 0 ? tr('web_load_failed') : tr('web_clock_failed')).fontSize(16).fontColor(T.text)
+            Text(this.failHint.length > 0 ? this.failHint : tr('web_clock_failed_hint'))
               .fontSize(12)
               .fontColor(T.sub)
               .lineHeight(18)
               .textAlign(TextAlign.Center)
-            PrimaryButton({ text: '重试', onTap: () => {
+            PrimaryButton({ text: tr('common_retry'), onTap: () => {
               this.reload();
             } })
-            GhostButton({ text: '用浏览器打开', onTap: () => {
+            GhostButton({ text: tr('web_open_browser'), onTap: () => {
               this.openInBrowser();
             } })
           }

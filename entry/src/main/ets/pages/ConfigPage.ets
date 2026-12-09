@@ -10,6 +10,7 @@ import { ConfigDiff } from '../service/ConfigDiff';
 import { DeviceStore, SavedDevice } from '../service/DeviceStore';
 import { FACES, FaceInfo, findFace, faceTitle } from '../model/Faces';
 import { IpParam, FaceFileParam, TAB_CONFIG, TAB_FACES, TAB_MAINTAIN } from '../model/Route';
+import { tr } from '../common/I18n';
 
 class Preset {
   name: string;
@@ -24,7 +25,9 @@ class Preset {
 /** 轮换范围至少保留几个表盘 */
 const MIN_ENABLED: number = 2;
 const INTERVALS: number[] = [0, 30, 60, 180, 360, 720];
-const INTERVAL_LABELS: string[] = ['每天 0 点', '30 分钟', '1 小时', '3 小时', '6 小时', '12 小时'];
+function intervalLabels(): string[] {
+  return [tr('cfg_interval_midnight'), tr('cfg_interval_30m'), tr('cfg_interval_1h'), tr('cfg_interval_3h'), tr('cfg_interval_6h'), tr('cfg_interval_12h')];
+}
 
 /** 选项类改动稍等一下再写入，连点时合并成一次 */
 const APPLY_DELAY: number = 250;
@@ -69,28 +72,28 @@ struct ConfigPage {
   private flushAgain: boolean = false;
 
   private colors: Preset[] = [
-    new Preset('琥珀', '#FFA840'),
-    new Preset('正白', '#FFFFFF'),
-    new Preset('暖红', '#FF5A4E'),
-    new Preset('青绿', '#4ADE80'),
-    new Preset('天蓝', '#5AC8FA'),
-    new Preset('紫', '#B388FF')
+    new Preset(tr('cfg_color_amber'), '#FFA840'),
+    new Preset(tr('cfg_color_white'), '#FFFFFF'),
+    new Preset(tr('cfg_color_warm_red'), '#FF5A4E'),
+    new Preset(tr('cfg_color_green'), '#4ADE80'),
+    new Preset(tr('cfg_color_sky'), '#5AC8FA'),
+    new Preset(tr('cfg_color_purple'), '#B388FF')
   ];
 
   private ntpPresets: Preset[] = [
-    new Preset('阿里云', 'ntp2.aliyun.com'),
-    new Preset('腾讯云', 'time1.cloud.tencent.com'),
-    new Preset('微软', 'time.windows.com')
+    new Preset(tr('cfg_ntp_aliyun'), 'ntp2.aliyun.com'),
+    new Preset(tr('cfg_ntp_tencent'), 'time1.cloud.tencent.com'),
+    new Preset(tr('cfg_ntp_microsoft'), 'time.windows.com')
   ];
 
   private halfHourZones: string[] = ['+5:30', '+5:45', '+9:30', '-3:30'];
 
   private posixPresets: Preset[] = [
-    new Preset('美国东部', 'EST5EDT,M3.2.0,M11.1.0'),
-    new Preset('美国西部', 'PST8PDT,M3.2.0,M11.1.0'),
-    new Preset('英国', 'GMT0BST,M3.5.0/1,M10.5.0'),
-    new Preset('欧洲中部', 'CET-1CEST,M3.5.0,M10.5.0/3'),
-    new Preset('澳洲东部', 'AEST-10AEDT,M10.1.0,M4.1.0/3')
+    new Preset(tr('cfg_tz_us_east'), 'EST5EDT,M3.2.0,M11.1.0'),
+    new Preset(tr('cfg_tz_us_west'), 'PST8PDT,M3.2.0,M11.1.0'),
+    new Preset(tr('cfg_tz_uk'), 'GMT0BST,M3.5.0/1,M10.5.0'),
+    new Preset(tr('cfg_tz_cet'), 'CET-1CEST,M3.5.0,M10.5.0/3'),
+    new Preset(tr('cfg_tz_au_east'), 'AEST-10AEDT,M10.1.0,M4.1.0/3')
   ];
 
   private toast(msg: string): void {
@@ -290,11 +293,11 @@ struct ConfigPage {
     const invalid: string = this.cfg.validate();
     if (invalid.length > 0) {
       // 不合法的值不写入，改对后再写
-      this.toast(`${invalid}，改对后才会写入时钟`);
+      this.toast(tr('cfg_invalid_not_written', String(invalid)));
       return;
     }
     this.saving = true;
-    this.showHint('写入中…', 0);
+    this.showHint(tr('cfg_writing'), 0);
     const sent: ClockConfig = this.cfg.copy();
     try {
       await ClockService.apply(this.ip, fields);
@@ -308,15 +311,15 @@ struct ConfigPage {
       this.orig = c.copy();
       if (corrected) {
         this.showHint('', 0);
-        this.toast('部分取值被时钟修正，已显示实际生效的值');
+        this.toast(tr('cfg_corrected'));
       } else {
-        this.showHint('已生效', 1500);
+        this.showHint(tr('cfg_applied'), 1500);
       }
     } catch (e) {
       // 没写进去：界面改回时钟上的值
       this.cfg = this.orig.copy();
       this.showHint('', 0);
-      this.toast((e as Error).message.length > 0 ? `没有写入时钟：${(e as Error).message}` : '没有写入时钟，请检查网络');
+      this.toast((e as Error).message.length > 0 ? tr('cfg_write_failed_msg', String((e as Error).message)) : tr('cfg_write_failed'));
     } finally {
       this.saving = false;
       if (this.flushAgain) {
@@ -345,7 +348,7 @@ struct ConfigPage {
       }
     } catch (e) {
       this.patchBoth(revert);
-      this.toast('没有写入时钟，请检查网络');
+      this.toast(tr('cfg_write_failed'));
     } finally {
       this.faceBusy = false;
       if (this.flushAgain) {
@@ -373,7 +376,7 @@ struct ConfigPage {
       c.clockFace = id;
     }, (c: ClockConfig) => {
       c.clockFace = prev;
-    }, `已切换到「${faceTitle(id)}」`);
+    }, tr('cfg_switched_to', String(faceTitle(id))));
   }
 
   private setAutoChange(i: number): void {
@@ -385,7 +388,7 @@ struct ConfigPage {
       c.autoChange = i;
     }, (c: ClockConfig) => {
       c.autoChange = prev;
-    }, i === 0 ? '已关闭自动换表盘' : (i === 1 ? '已改为按顺序换表盘' : '已改为随机换表盘'));
+    }, i === 0 ? tr('cfg_auto_off_done') : (i === 1 ? tr('cfg_auto_order_done') : tr('cfg_auto_random_done')));
   }
 
   private setAutoInterval(v: number, label: string): void {
@@ -397,7 +400,7 @@ struct ConfigPage {
       c.autoInterval = v;
     }, (c: ClockConfig) => {
       c.autoInterval = prev;
-    }, `已改为${v === 0 ? '每天 0 点' : '每 ' + label}换一次`);
+    }, v === 0 ? tr('cfg_interval_done_midnight') : tr('cfg_interval_done', label));
   }
 
   private faceOn(idx: number): boolean {
@@ -428,7 +431,7 @@ struct ConfigPage {
       }
     }
     if (count < MIN_ENABLED) {
-      this.toast(`至少保留 ${MIN_ENABLED} 个表盘参与轮换`);
+      this.toast(tr('cfg_min_enabled', String(MIN_ENABLED)));
       return;
     }
     const next: string = ClockConfig.maskFrom(flags);
@@ -459,7 +462,7 @@ struct ConfigPage {
     try {
       this.adc = await ClockService.readAdc(this.ip, this.cfg.ldrPin);
     } catch (e) {
-      this.toast('读取失败，请检查网络');
+      this.toast(tr('cfg_read_failed'));
     } finally {
       this.readingAdc = false;
     }
@@ -468,18 +471,18 @@ struct ConfigPage {
   private async doRestart(): Promise<void> {
     try {
       await ClockService.restart(this.ip);
-      this.toast('已重启，约 10 秒后恢复');
+      this.toast(tr('cfg_restarted'));
     } catch (e) {
-      this.toast('时钟没有回应，可能已经在重启');
+      this.toast(tr('cfg_no_response_restarting'));
     }
   }
 
   private async doErase(): Promise<void> {
     try {
       await ClockService.erase(this.ip);
-      this.toast('已清除 WiFi，时钟将进入配网模式');
+      this.toast(tr('cfg_wifi_cleared'));
     } catch (e) {
-      this.toast('时钟没有回应，可能已经在重启');
+      this.toast(tr('cfg_no_response_restarting'));
     }
     Ui.back(this.getUIContext());
   }
@@ -568,26 +571,26 @@ struct ConfigPage {
 
   private nightHint(): string {
     if (this.cfg.brightMethod === 0) {
-      return `光照低于夜间阈值（当前 ${this.cfg.autoBrightMin}）时启用，光线恢复后退出。`;
+      return tr('cfg_night_when_dark', String(this.cfg.autoBrightMin));
     }
     if (this.cfg.brightMethod === 1) {
-      return `在夜间时段 ${this.nightRangeText()} 内启用。`;
+      return tr('cfg_night_when_hours', String(this.nightRangeText()));
     }
-    return '固定亮度模式下不生效。';
+    return tr('cfg_night_fixed_na');
   }
 
   private brightLabel(): string {
     if (this.cfg.brightMethod === 0) {
-      return '最大亮度';
+      return tr('cfg_max_brightness');
     }
-    return this.cfg.brightMethod === 1 ? '日间亮度' : '亮度';
+    return this.cfg.brightMethod === 1 ? tr('cfg_day_brightness') : tr('cfg_brightness');
   }
 
   private brightHint(): string {
     if (this.cfg.brightMethod === 0) {
-      return '光照最强时使用的亮度，0 最暗 · 255 最亮';
+      return tr('cfg_max_brightness_hint');
     }
-    return this.cfg.brightMethod === 1 ? '夜间时段以外的亮度，0 最暗 · 255 最亮' : '0 最暗 · 255 最亮';
+    return this.cfg.brightMethod === 1 ? tr('cfg_day_brightness_hint') : tr('cfg_brightness_hint');
   }
 
   @Builder
@@ -611,10 +614,10 @@ struct ConfigPage {
         }
         .width('100%')
 
-        InfoRow({ label: '固件版本', value: `v${this.orig.version}` })
-        InfoRow({ label: '已连接 WiFi', value: this.orig.wifiSsid.length > 0 ? this.orig.wifiSsid : '-' })
-        InfoRow({ label: '运行时长', value: this.orig.runtimeText() })
-        InfoRow({ label: '当前表盘', value: faceTitle(this.orig.clockFace) })
+        InfoRow({ label: tr('cfg_fw_version'), value: `v${this.orig.version}` })
+        InfoRow({ label: tr('cfg_wifi_connected'), value: this.orig.wifiSsid.length > 0 ? this.orig.wifiSsid : '-' })
+        InfoRow({ label: tr('cfg_uptime'), value: this.orig.runtimeText() })
+        InfoRow({ label: tr('cfg_current_face'), value: faceTitle(this.orig.clockFace) })
       }
       .width('100%')
     }
@@ -622,10 +625,10 @@ struct ConfigPage {
 
   @Builder
   brightnessSection() {
-    Card({ title: '亮度' }) {
+    Card({ title: tr('cfg_brightness') }) {
       Column({ space: 6 }) {
         Segmented({
-          options: ['环境光', '按时段', '固定值'],
+          options: [tr('cfg_mode_ambient'), tr('cfg_mode_schedule'), tr('cfg_mode_fixed')],
           selected: this.cfg.brightMethod,
           onSelect: (i: number) => {
             this.edit((c: ClockConfig) => {
@@ -652,11 +655,11 @@ struct ConfigPage {
 
         if (this.cfg.brightMethod === 0) {
           SliderRow({
-            label: '夜间阈值',
+            label: tr('cfg_night_threshold'),
             value: this.cfg.autoBrightMin,
             min: 1,
             max: 300,
-            hint: '光敏电阻采集值低于它就进入夜间策略，默认 30。夜里进不了夜间模式就调大，白天误进就调小',
+            hint: tr('cfg_night_threshold_hint'),
             onSlide: (v: number) => {
               this.edit((c: ClockConfig) => {
                 c.autoBrightMin = Math.round(v);
@@ -667,12 +670,12 @@ struct ConfigPage {
             }
           })
           SliderRow({
-            label: '明亮阈值',
+            label: tr('cfg_bright_threshold'),
             value: this.cfg.autoBrightMax,
             min: 800,
             max: 4095,
             step: 10,
-            hint: '光照最强时的采集值，默认 2000，决定自动亮度的灵敏度',
+            hint: tr('cfg_bright_threshold_hint'),
             onSlide: (v: number) => {
               this.edit((c: ClockConfig) => {
                 c.autoBrightMax = Math.round(v);
@@ -683,11 +686,11 @@ struct ConfigPage {
             }
           })
           Row({ space: 10 }) {
-            Text(this.adc >= 0 ? `当前采集值：${this.adc}` : '读一下现在的光照采集值，方便设阈值')
+            Text(this.adc >= 0 ? tr('cfg_adc_now', String(this.adc)) : tr('cfg_adc_prompt'))
               .fontSize(12)
               .fontColor(this.adc >= 0 ? T.accent : T.sub)
               .layoutWeight(1)
-            Text(this.readingAdc ? '读取中' : '读取')
+            Text(this.readingAdc ? tr('cfg_reading') : tr('cfg_read'))
               .fontSize(13)
               .fontColor(T.text)
               .padding({ left: 14, right: 14, top: 8, bottom: 8 })
@@ -703,11 +706,11 @@ struct ConfigPage {
 
         if (this.cfg.brightMethod === 1) {
           SliderRow({
-            label: '夜间亮度级别',
+            label: tr('cfg_night_level'),
             value: this.cfg.nightLevel,
             min: 1,
             max: 5,
-            hint: '共 5 档，1 最暗',
+            hint: tr('cfg_night_level_hint'),
             onSlide: (v: number) => {
               this.edit((c: ClockConfig) => {
                 c.nightLevel = Math.round(v);
@@ -745,13 +748,13 @@ struct ConfigPage {
   @Builder
   timeRangeRow() {
     Column({ space: 8 }) {
-      Text('夜间时段').fontSize(14).fontColor(T.text)
+      Text(tr('cfg_night_hours')).fontSize(14).fontColor(T.text)
       Row({ space: 10 }) {
         this.timeBox(true)
-        Text('至').fontSize(13).fontColor(T.sub)
+        Text(tr('cfg_to')).fontSize(13).fontColor(T.sub)
         this.timeBox(false)
       }
-      Text('点击时间修改，可以跨过 0 点').fontSize(11).fontColor(T.dim)
+      Text(tr('cfg_night_hours_hint')).fontSize(11).fontColor(T.dim)
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
@@ -760,10 +763,10 @@ struct ConfigPage {
 
   @Builder
   nightSection() {
-    Card({ title: '夜间策略' }) {
+    Card({ title: tr('cfg_night_mode') }) {
       Column({ space: 8 }) {
         Segmented({
-          options: ['不处理', '关闭显示', '超大时钟'],
+          options: [tr('cfg_night_mode_none'), tr('cfg_night_off'), tr('cfg_night_big')],
           selected: this.cfg.nightMode,
           usable: this.cfg.brightMethod !== 2,
           onSelect: (i: number) => {
@@ -779,7 +782,7 @@ struct ConfigPage {
           .lineHeight(16)
 
         if (this.cfg.nightMode === 2 && this.cfg.brightMethod !== 2) {
-          Text('超大时钟颜色').fontSize(13).fontColor(T.text).padding({ top: 6 })
+          Text(tr('cfg_big_clock_color')).fontSize(13).fontColor(T.text).padding({ top: 6 })
           Row({ space: 12 }) {
             ForEach(this.colors, (c: Preset) => {
               Stack() {
@@ -810,7 +813,7 @@ struct ConfigPage {
                   .border({ width: 1, color: T.line })
                 Text('✓').fontSize(15).fontColor(T.text)
               }
-              .accessibilityText('当前颜色')
+              .accessibilityText(tr('cfg_current_color'))
             }
           }
         }
@@ -822,11 +825,11 @@ struct ConfigPage {
 
   @Builder
   timeSection() {
-    Card({ title: '时间' }) {
+    Card({ title: tr('cfg_time') }) {
       Column({ space: 6 }) {
         ToggleRow({
-          label: '24 小时制',
-          desc: '关闭则使用 12 小时制',
+          label: tr('cfg_24h'),
+          desc: tr('cfg_24h_desc'),
           checked: this.cfg.use24hFormat === 1,
           onToggle: (v: boolean) => {
             this.edit((c: ClockConfig) => {
@@ -835,7 +838,7 @@ struct ConfigPage {
           }
         })
 
-        Text('对时服务器（NTP）').fontSize(14).fontColor(T.text).padding({ top: 6 })
+        Text(tr('cfg_ntp')).fontSize(14).fontColor(T.text).padding({ top: 6 })
         TextInput({ text: this.cfg.ntpServer, placeholder: 'ntp2.aliyun.com' })
           .type(InputType.URL)
           .height(44)
@@ -872,14 +875,14 @@ struct ConfigPage {
         }
         .padding({ top: 4 })
 
-        Text('不建议用 pool.ntp.org：它偶尔会分到不可用的节点，同步失败时每 5 秒重试一次，动画会一卡一卡的。')
+        Text(tr('cfg_ntp_pool_warning'))
           .fontSize(11)
           .fontColor(T.dim)
           .lineHeight(16)
 
         ToggleRow({
-          label: '对时失败自动重启',
-          desc: '连续 24 次同步失败（约 24 小时）后重启。临时用手机热点、没有外网时建议关闭',
+          label: tr('cfg_ntp_reboot'),
+          desc: tr('cfg_ntp_reboot_desc'),
           checked: this.cfg.ntpFailRestart === 1,
           onToggle: (v: boolean) => {
             this.edit((c: ClockConfig) => {
@@ -908,10 +911,10 @@ struct ConfigPage {
 
   @Builder
   timezoneSection() {
-    Card({ title: '时区' }) {
+    Card({ title: tr('cfg_timezone') }) {
       Column({ space: 8 }) {
         Segmented({
-          options: ['固定偏移', '夏令时规则'],
+          options: [tr('cfg_tz_fixed'), tr('cfg_tz_dst')],
           selected: this.cfg.timemode,
           onSelect: (i: number) => {
             this.setTimemode(i);
@@ -937,7 +940,7 @@ struct ConfigPage {
 
           Flex({ wrap: FlexWrap.Wrap }) {
             Chip({
-              label: '北京时间 +8:00',
+              label: tr('cfg_tz_beijing'),
               selected: this.currentOffset() === 480,
               onTap: () => {
                 this.applyOffset(480);
@@ -957,11 +960,11 @@ struct ConfigPage {
             }, (s: string) => s)
           }
 
-          Text('中国不实行夏令时，保持 +8:00 即可。')
+          Text(tr('cfg_tz_china_hint'))
             .fontSize(11)
             .fontColor(T.dim)
         } else {
-          Text('POSIX 时区字符串').fontSize(14).fontColor(T.text).padding({ top: 6 })
+          Text(tr('cfg_posix')).fontSize(14).fontColor(T.text).padding({ top: 6 })
           TextInput({ text: this.cfg.posix, placeholder: 'EST5EDT,M3.2.0,M11.1.0' })
             .type(InputType.URL)
             .height(44)
@@ -982,7 +985,7 @@ struct ConfigPage {
                 this.flushNow();
               }
             })
-          Text(ClockConfig.isValidPosix(this.cfg.posix) ? '格式正确' : '格式不正确，改对后才会写入时钟')
+          Text(ClockConfig.isValidPosix(this.cfg.posix) ? tr('cfg_format_ok') : tr('cfg_format_bad'))
             .fontSize(11)
             .fontColor(ClockConfig.isValidPosix(this.cfg.posix) ? T.green : T.red)
           Flex({ wrap: FlexWrap.Wrap }) {
@@ -1008,7 +1011,7 @@ struct ConfigPage {
 
   @Builder
   currentFaceCard() {
-    Card({ title: '当前表盘', subtitle: '点下方表盘立即切换' }) {
+    Card({ title: tr('cfg_current_face'), subtitle: tr('cfg_tap_to_switch') }) {
       Row({ space: 14 }) {
         FaceCover({ faceId: this.orig.clockFace, coverSize: 80 })
         Column({ space: 5 }) {
@@ -1016,7 +1019,7 @@ struct ConfigPage {
             .fontSize(17)
             .fontWeight(FontWeight.Medium)
             .fontColor(T.text)
-          Text(`编号 ${this.orig.clockFace}${findFace(this.orig.clockFace) !== undefined ? ' · ' + (findFace(this.orig.clockFace) as FaceInfo).tag : ''}`)
+          Text(tr('face_number', String(this.orig.clockFace)) + (findFace(this.orig.clockFace) !== undefined ? ' · ' + (findFace(this.orig.clockFace) as FaceInfo).tagText() : ''))
             .fontSize(11)
             .fontColor(T.dim)
         }
@@ -1032,8 +1035,8 @@ struct ConfigPage {
     Card() {
       Row({ space: 12 }) {
         Column({ space: 3 }) {
-          Text('自定义表盘').fontSize(15).fontColor(T.text)
-          Text('我的表盘 · 用照片制作 · 导入 .cwf 文件').fontSize(11).fontColor(T.dim)
+          Text(tr('face_custom_title')).fontSize(15).fontColor(T.text)
+          Text(tr('cfg_custom_entry_desc')).fontSize(11).fontColor(T.dim)
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
@@ -1049,10 +1052,10 @@ struct ConfigPage {
 
   @Builder
   autoChangeCard() {
-    Card({ title: '自动换表盘' }) {
+    Card({ title: tr('cfg_auto_change') }) {
       Column({ space: 10 }) {
         Segmented({
-          options: ['关闭', '顺序', '随机'],
+          options: [tr('common_off'), tr('cfg_order'), tr('cfg_random')],
           selected: this.offline() ? -1 : this.orig.autoChange,
           usable: !this.faceBusy && !this.offline(),
           onSelect: (i: number) => {
@@ -1060,24 +1063,24 @@ struct ConfigPage {
           }
         })
         if (this.offline()) {
-          Text('连不上时钟，现在看不到也改不了，连上后再设置。').fontSize(11).fontColor(T.dim)
+          Text(tr('cfg_auto_offline')).fontSize(11).fontColor(T.dim)
         } else if (this.orig.autoChange !== 0) {
-          Text('更换间隔').fontSize(13).fontColor(T.text).padding({ top: 4 })
+          Text(tr('cfg_interval')).fontSize(13).fontColor(T.text).padding({ top: 4 })
           Flex({ wrap: FlexWrap.Wrap }) {
             ForEach(INTERVALS, (v: number, i: number) => {
               Chip({
-                label: INTERVAL_LABELS[i],
+                label: intervalLabels()[i],
                 selected: this.orig.autoInterval === v,
                 onTap: () => {
-                  this.setAutoInterval(v, INTERVAL_LABELS[i]);
+                  this.setAutoInterval(v, intervalLabels()[i]);
                 }
               })
             }, (v: number) => `${v}`)
             if (INTERVALS.indexOf(this.orig.autoInterval) < 0) {
-              Chip({ label: `${this.orig.autoInterval} 分钟`, selected: true })
+              Chip({ label: tr('cfg_minutes', String(this.orig.autoInterval)), selected: true })
             }
           }
-          Text(`参与轮换的表盘在${this.wide ? '右侧' : '下方'}「轮换范围」里勾选，现在选了 ${this.enabledCount()} 个。`)
+          Text(tr(this.wide ? 'cfg_rotation_hint_right' : 'cfg_rotation_hint_below', String(this.enabledCount())))
             .fontSize(11)
             .fontColor(T.dim)
         }
@@ -1094,7 +1097,7 @@ struct ConfigPage {
         FaceCover({ faceId: f.id, fill: true })
 
         if (this.isCurrent(f.id)) {
-          Text('当前')
+          Text(tr('cfg_current_badge'))
             .fontSize(9)
             .fontColor(T.onAccent)
             .padding({ left: 6, right: 6, top: 2, bottom: 2 })
@@ -1132,7 +1135,7 @@ struct ConfigPage {
     .hoverEffect(HoverEffect.Highlight)
     .onClick(() => {
       if (this.offline()) {
-        this.toast('连不上时钟，连上后才能切换表盘');
+        this.toast(tr('cfg_switch_offline'));
         return;
       }
       if (this.faceMode === 1) {
@@ -1147,15 +1150,15 @@ struct ConfigPage {
   faceListSection() {
     Column({ space: 12 }) {
       Segmented({
-        options: ['切换表盘', '轮换范围'],
+        options: [tr('cfg_mode_switch'), tr('cfg_mode_rotation')],
         selected: this.offline() ? 0 : this.faceMode,
         usable: !this.offline(),
         onSelect: (i: number) => {
           this.faceMode = i;
         }
       })
-      Text(this.offline() ? '连不上时钟，现在只能看预览；切换表盘、勾选轮换范围要等连上之后。' :
-        (this.faceMode === 0 ? '点表盘立即切换。' : `点表盘勾选是否参与自动换表盘，已选 ${this.enabledCount()} 个，至少保留 ${MIN_ENABLED} 个。`))
+      Text(this.offline() ? tr('cfg_faces_offline') :
+        (this.faceMode === 0 ? tr('cfg_faces_tap_switch') : tr('cfg_faces_tap_rotation', String(this.enabledCount()), String(MIN_ENABLED))))
         .fontSize(11)
         .fontColor(T.dim)
         .width('100%')
@@ -1179,9 +1182,9 @@ struct ConfigPage {
 
   @Builder
   hardwareSection() {
-    Card({ title: 'LED 屏幕' }) {
+    Card({ title: tr('cfg_led') }) {
       Column({ space: 8 }) {
-        Text('摆放方向').fontSize(13).fontColor(T.text)
+        Text(tr('cfg_orientation')).fontSize(13).fontColor(T.text)
         Segmented({
           options: ['0°', '90°', '180°', '270°'],
           selected: this.cfg.displayRotation,
@@ -1191,7 +1194,7 @@ struct ConfigPage {
             });
           }
         })
-        Text('颜色通道顺序').fontSize(13).fontColor(T.text).padding({ top: 6 })
+        Text(tr('cfg_color_order')).fontSize(13).fontColor(T.text).padding({ top: 6 })
         Segmented({
           options: ['RGB', 'RBG', 'GBR'],
           selected: this.cfg.specialLed,
@@ -1201,13 +1204,13 @@ struct ConfigPage {
             });
           }
         })
-        Text('颜色显示不对时再改，正常请保持 RGB。')
+        Text(tr('cfg_color_order_hint'))
           .fontSize(11)
           .fontColor(T.dim)
 
         ToggleRow({
-          label: '反转相位',
-          desc: '屏幕出现残影或错位时打开',
+          label: tr('cfg_phase'),
+          desc: tr('cfg_phase_desc'),
           checked: this.cfg.reversePhase === 1,
           onToggle: (v: boolean) => {
             this.edit((c: ClockConfig) => {
@@ -1223,23 +1226,23 @@ struct ConfigPage {
 
   @Builder
   systemSection() {
-    Card({ title: '设备维护', subtitle: `固件 v${this.cfg.version}` }) {
+    Card({ title: tr('cfg_maintenance_card'), subtitle: tr('common_fw_version', String(this.cfg.version)) }) {
       Column({ space: 8 }) {
-        GhostButton({ text: '查看固件更新日志', onTap: () => {
-          Ui.openWeb(this.getUIContext(), 'https://topyuan.top/clock/changelog', '固件更新日志');
+        GhostButton({ text: tr('cfg_view_changelog'), onTap: () => {
+          Ui.openWeb(this.getUIContext(), 'https://topyuan.top/clock/changelog', tr('common_fw_changelog'));
         } })
-        GhostButton({ text: '重启时钟', onTap: () => {
+        GhostButton({ text: tr('cfg_restart_clock'), onTap: () => {
           this.getUIContext().showAlertDialog({
-            title: '重启时钟',
-            message: '时钟会立即重启，屏幕会短暂熄灭。',
+            title: tr('cfg_restart_clock'),
+            message: tr('cfg_restart_msg'),
             autoCancel: true,
             primaryButton: {
-              value: '取消',
+              value: tr('common_cancel'),
               action: () => {
               }
             },
             secondaryButton: {
-              value: '重启',
+              value: tr('cfg_restart'),
               fontColor: T.accent,
               action: () => {
                 this.doRestart();
@@ -1247,18 +1250,18 @@ struct ConfigPage {
             }
           });
         } })
-        GhostButton({ text: '清除 WiFi 并重新配网', color: T.red, onTap: () => {
+        GhostButton({ text: tr('cfg_clear_wifi_button'), color: T.red, onTap: () => {
           this.getUIContext().showAlertDialog({
-            title: '清除 WiFi',
-            message: '时钟会忘掉现在的 WiFi 并重启，之后发出 -Clock- 热点，需要重新配网才能使用。',
+            title: tr('cfg_clear_wifi'),
+            message: tr('cfg_clear_wifi_msg'),
             autoCancel: true,
             primaryButton: {
-              value: '取消',
+              value: tr('common_cancel'),
               action: () => {
               }
             },
             secondaryButton: {
-              value: '清除',
+              value: tr('cfg_clear'),
               fontColor: T.red,
               action: () => {
                 this.doErase();
@@ -1308,7 +1311,7 @@ struct ConfigPage {
           this.timezoneSection()
           this.hardwareSection()
         }
-        Text('改动会立即写入时钟：滑块松手后写入，输入框改完按回车或点别处后写入。写入后会重新读取一遍，时钟修正过的取值以读回的为准。')
+        Text(tr('cfg_instant_hint'))
           .fontSize(10)
           .fontColor(T.dim)
           .lineHeight(15)
@@ -1328,14 +1331,14 @@ struct ConfigPage {
   /** 表盘标签顶部：连不上时钟的提示 + 重试 */
   @Builder
   offlineCard() {
-    Card({ title: '连不上这台时钟' }) {
+    Card({ title: tr('cfg_offline_title') }) {
       Column({ space: 10 }) {
         Text(this.error).fontSize(12).fontColor(T.sub).lineHeight(18)
-        Text('表盘预览可以照常看，「自定义表盘」里的制作、导入、分享和「我的表盘」也都能用；切换表盘和自动换表盘要连上时钟后才能改。')
+        Text(tr('cfg_offline_faces_hint'))
           .fontSize(11)
           .fontColor(T.dim)
           .lineHeight(16)
-        GhostButton({ text: '重试', onTap: () => {
+        GhostButton({ text: tr('common_retry'), onTap: () => {
           this.reload();
         } })
       }
@@ -1348,17 +1351,17 @@ struct ConfigPage {
   @Builder
   offlineBlock() {
     Column({ space: 14 }) {
-      Text('连不上这台时钟').fontSize(16).fontColor(T.text)
+      Text(tr('cfg_offline_title')).fontSize(16).fontColor(T.text)
       Text(this.error).fontSize(12).fontColor(T.sub).textAlign(TextAlign.Center)
-      Text('请确认本机和时钟连的是同一个 WiFi。时钟重启后 IP 可能会变，可以回首页重新查找。')
+      Text(tr('cfg_offline_hint'))
         .fontSize(12)
         .fontColor(T.dim)
         .lineHeight(18)
         .textAlign(TextAlign.Center)
-      PrimaryButton({ text: '重试', onTap: () => {
+      PrimaryButton({ text: tr('common_retry'), onTap: () => {
         this.reload();
       } })
-      Text('如果时钟刚更新过固件、App 暂时读不了设置，可以回首页点时钟卡片上的「网页」，用时钟自带的网页设置。')
+      Text(tr('cfg_offline_web_hint'))
         .fontSize(11)
         .fontColor(T.dim)
         .lineHeight(16)
@@ -1385,7 +1388,7 @@ struct ConfigPage {
 
   @Builder
   faceFootnote() {
-    Text('点了就直接写入时钟。预览图来自 ClockWise Plus 文档站，实际画面以时钟屏幕为准。')
+    Text(tr('cfg_faces_footer'))
       .fontSize(10)
       .fontColor(T.dim)
       .lineHeight(15)
@@ -1515,9 +1518,9 @@ struct ConfigPage {
   tabBar() {
     Column() {
       Row() {
-        this.tabTitle('表盘', TAB_FACES)
-        this.tabTitle('配置', TAB_CONFIG)
-        this.tabTitle('维护', TAB_MAINTAIN)
+        this.tabTitle(tr('cfg_tab_faces'), TAB_FACES)
+        this.tabTitle(tr('cfg_tab_settings'), TAB_CONFIG)
+        this.tabTitle(tr('cfg_tab_maintenance'), TAB_MAINTAIN)
       }
       .width('100%')
       .height(46)
@@ -1530,7 +1533,7 @@ struct ConfigPage {
   build() {
     Column() {
       AppBar({
-        title: '时钟设置',
+        title: tr('cfg_title'),
         // 改动都立即写入时钟，标题栏只显示写入状态
         hint: this.syncHint,
         onBack: () => {
@@ -1541,7 +1544,7 @@ struct ConfigPage {
       if (this.loading) {
         Column({ space: 12 }) {
           LoadingProgress().width(36).height(36).color(T.accent)
-          Text('正在读取时钟设置').fontSize(13).fontColor(T.sub)
+          Text(tr('cfg_loading')).fontSize(13).fontColor(T.sub)
         }
         .width('100%')
         .layoutWeight(1)

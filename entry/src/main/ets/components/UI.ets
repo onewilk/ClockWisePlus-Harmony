@@ -1,3 +1,5 @@
+import { tr } from '../common/I18n';
+
 /**
  * 深色主题的通用组件。
  *
@@ -300,7 +302,7 @@ export struct AppBar {
         .width(44)
         .height(44)
         .textAlign(TextAlign.Center)
-        .accessibilityText('返回')
+        .accessibilityText(tr('common_back'))
         .onClick(() => {
           this.onBack();
         })

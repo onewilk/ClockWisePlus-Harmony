@@ -1,0 +1,588 @@
+{
+  "string": [
+    {
+      "name": "editor_auto_contrast",
+      "value": "Auto contrast"
+    },
+    {
+      "name": "editor_backing",
+      "value": "Backing"
+    },
+    {
+      "name": "editor_backing_color",
+      "value": "Backing color"
+    },
+    {
+      "name": "editor_change_photo",
+      "value": "Change photo"
+    },
+    {
+      "name": "editor_copy_name",
+      "value": "%s copy"
+    },
+    {
+      "name": "editor_discard",
+      "value": "Don't save"
+    },
+    {
+      "name": "editor_effect",
+      "value": "Effect"
+    },
+    {
+      "name": "editor_effect_color",
+      "value": "Effect color"
+    },
+    {
+      "name": "editor_effect_fw_hint",
+      "value": "Meteors, ripples, aurora, pixel hearts and custom effect colors need newer clock firmware."
+    },
+    {
+      "name": "editor_font",
+      "value": "Font"
+    },
+    {
+      "name": "editor_footer",
+      "value": "Tap “Save” at the top right to keep the face in My Faces and apply it to the clock. Sharing is in My Faces."
+    },
+    {
+      "name": "editor_footer_offline",
+      "value": "No clock is connected. Tap “Save” at the top right to keep the face in My Faces, and apply it once the clock is connected."
+    },
+    {
+      "name": "editor_hint_bg",
+      "value": "Drag the time to move it. To change the background, tap “Change photo” below."
+    },
+    {
+      "name": "editor_hint_empty",
+      "value": "Choose a photo first. The clock's screen is only 64×64 pixels."
+    },
+    {
+      "name": "editor_hint_photo",
+      "value": "Drag the time to move it. Drag elsewhere to crop the photo, and pinch to zoom."
+    },
+    {
+      "name": "editor_layout",
+      "value": "Layout"
+    },
+    {
+      "name": "editor_legacy_file",
+      "value": "This is an older face file. Only the photo was kept, and the time style is set to the defaults."
+    },
+    {
+      "name": "editor_overwrite",
+      "value": "Overwrite"
+    },
+    {
+      "name": "editor_photo",
+      "value": "Photo"
+    },
+    {
+      "name": "editor_photo_failed",
+      "value": "Can't open this photo. Try another image"
+    },
+    {
+      "name": "editor_photo_tip",
+      "value": "The clock is only 64×64, so a zoomed-in part of a photo works best as pixel art and looks better from a distance. You can also make a 64×64 pixel image with an AI tool and choose it here."
+    },
+    {
+      "name": "editor_pick_photo",
+      "value": "Choose photo"
+    },
+    {
+      "name": "editor_preview_time",
+      "value": "Preview time"
+    },
+    {
+      "name": "editor_save_as",
+      "value": "Save as new"
+    },
+    {
+      "name": "editor_save_as_new",
+      "value": "Save as new face"
+    },
+    {
+      "name": "editor_save_changes_msg",
+      "value": "Your changes aren't saved. Overwrite “%s”, or save as a new face? Saving also applies it to the clock."
+    },
+    {
+      "name": "editor_save_changes_q",
+      "value": "Save changes?"
+    },
+    {
+      "name": "editor_save_choice_msg",
+      "value": "Overwrite “%s” in My Faces, or save as a new face? Saving also applies it to the clock."
+    },
+    {
+      "name": "editor_save_new_msg",
+      "value": "This face hasn't been saved and will be lost when you go back. Saving also applies it to the clock."
+    },
+    {
+      "name": "editor_save_new_q",
+      "value": "Save to My Faces?"
+    },
+    {
+      "name": "editor_save_title",
+      "value": "Save face"
+    },
+    {
+      "name": "editor_saved_applied",
+      "value": "%s. The clock has switched to this face."
+    },
+    {
+      "name": "editor_saved_applied_toast",
+      "value": "Saved and applied to the clock"
+    },
+    {
+      "name": "editor_saved_apply_failed",
+      "value": "%s, but couldn't apply it to the clock: %s"
+    },
+    {
+      "name": "editor_saved_apply_failed_toast",
+      "value": "Saved, but applying to the clock failed"
+    },
+    {
+      "name": "editor_saved_applying",
+      "value": "%s. Applying to the clock…"
+    },
+    {
+      "name": "editor_saved_as",
+      "value": "Saved as “%s”"
+    },
+    {
+      "name": "editor_saved_night",
+      "value": "%s and applied. It will show when the clock leaves the night big clock."
+    },
+    {
+      "name": "editor_saved_offline",
+      "value": "%s. No clock is connected yet; apply it from My Faces once connected."
+    },
+    {
+      "name": "editor_text_color",
+      "value": "Text color"
+    },
+    {
+      "name": "editor_title_edit",
+      "value": "Edit face"
+    },
+    {
+      "name": "editor_unsaved",
+      "value": "Unsaved"
+    },
+    {
+      "name": "editor_zoom",
+      "value": "Zoom"
+    },
+    {
+      "name": "face_apply",
+      "value": "Apply to clock"
+    },
+    {
+      "name": "face_backing_large",
+      "value": "Large"
+    },
+    {
+      "name": "face_backing_small",
+      "value": "Small"
+    },
+    {
+      "name": "face_custom_title",
+      "value": "Custom face"
+    },
+    {
+      "name": "face_cwf_compat",
+      "value": "Custom face files (.cwf) also work with the face maker on the clock's own web page, both ways."
+    },
+    {
+      "name": "face_default_name",
+      "value": "My face %s"
+    },
+    {
+      "name": "face_delete_msg",
+      "value": "Delete “%s” from My Faces? Only the file saved on this device is deleted; the clock isn't affected."
+    },
+    {
+      "name": "face_delete_q",
+      "value": "Delete this face?"
+    },
+    {
+      "name": "face_editor_failed",
+      "value": "Can't open the editor"
+    },
+    {
+      "name": "face_effect_aurora",
+      "value": "Aurora"
+    },
+    {
+      "name": "face_effect_border",
+      "value": "Glowing edge"
+    },
+    {
+      "name": "face_effect_heart",
+      "value": "Pixel hearts"
+    },
+    {
+      "name": "face_effect_meteor",
+      "value": "Meteors"
+    },
+    {
+      "name": "face_effect_none",
+      "value": "None"
+    },
+    {
+      "name": "face_effect_ripple",
+      "value": "Ripples"
+    },
+    {
+      "name": "face_effect_snow",
+      "value": "Snow"
+    },
+    {
+      "name": "face_effect_stars",
+      "value": "Stars"
+    },
+    {
+      "name": "face_font_atari",
+      "value": "Atari arcade"
+    },
+    {
+      "name": "face_font_classic",
+      "value": "Classic dot matrix"
+    },
+    {
+      "name": "face_font_freesans_bold",
+      "value": "FreeSans Bold"
+    },
+    {
+      "name": "face_font_freesans_bold_italic",
+      "value": "FreeSans Bold Italic"
+    },
+    {
+      "name": "face_font_picopixel",
+      "value": "Picopixel"
+    },
+    {
+      "name": "face_font_pixel7",
+      "value": "Pixel 7 pt"
+    },
+    {
+      "name": "face_font_pixel8",
+      "value": "Pixel 8 pt"
+    },
+    {
+      "name": "face_font_transformer",
+      "value": "Transformer digits"
+    },
+    {
+      "name": "face_fw_too_old",
+      "value": "Firmware v%s doesn't support custom faces yet; v%s or later is needed."
+    },
+    {
+      "name": "face_fw_too_old_full",
+      "value": "Firmware v%s doesn't support custom faces yet; v%s or later is needed. The clock updates its firmware automatically."
+    },
+    {
+      "name": "face_import_desc",
+      "value": "Choose a .cwf face file someone shared. You can also open .cwf files with Pixel Clock directly from Files or chat apps."
+    },
+    {
+      "name": "face_import_footer",
+      "value": "After you apply it or tap “Save”, the face is kept in My Faces so you can switch to it any time."
+    },
+    {
+      "name": "face_import_legacy",
+      "value": "Older face file: the preview shows only the photo. After import, the clock shows the real look."
+    },
+    {
+      "name": "face_import_pick",
+      "value": "Choose face file"
+    },
+    {
+      "name": "face_import_sheet",
+      "value": "Import face"
+    },
+    {
+      "name": "face_import_title",
+      "value": "Import face file"
+    },
+    {
+      "name": "face_layout_one",
+      "value": "One line"
+    },
+    {
+      "name": "face_layout_two",
+      "value": "Two lines"
+    },
+    {
+      "name": "face_library",
+      "value": "My Faces"
+    },
+    {
+      "name": "face_library_damaged",
+      "value": "This face file is damaged. You can delete it"
+    },
+    {
+      "name": "face_library_empty",
+      "value": "Faces you apply or save are kept here, ready to switch, edit and share any time."
+    },
+    {
+      "name": "face_library_full",
+      "value": "My Faces holds up to %s faces. Delete some first"
+    },
+    {
+      "name": "face_library_hint",
+      "value": "Faces saved on this device. Tap one to apply, edit, rename, share or delete it."
+    },
+    {
+      "name": "face_make",
+      "value": "Create face"
+    },
+    {
+      "name": "face_make_desc",
+      "value": "Crop a photo to 64×64, set the time's position, font, color, backing and effect, then apply it to the clock or share it with friends."
+    },
+    {
+      "name": "face_make_new",
+      "value": "Create new face"
+    },
+    {
+      "name": "face_name_empty",
+      "value": "The name can't be empty"
+    },
+    {
+      "name": "face_name_placeholder",
+      "value": "Face name"
+    },
+    {
+      "name": "face_notice",
+      "value": "Clock faces are made by hobbyists online and are provided for learning and fun only."
+    },
+    {
+      "name": "face_number",
+      "value": "No. %s"
+    },
+    {
+      "name": "face_number_title",
+      "value": "Face %s"
+    },
+    {
+      "name": "face_read_failed",
+      "value": "Can't read this file"
+    },
+    {
+      "name": "face_received",
+      "value": "Received face"
+    },
+    {
+      "name": "face_received_file",
+      "value": "Received face file"
+    },
+    {
+      "name": "face_rename",
+      "value": "Rename"
+    },
+    {
+      "name": "face_renamed",
+      "value": "Renamed"
+    },
+    {
+      "name": "face_reset",
+      "value": "Restore default"
+    },
+    {
+      "name": "face_reset_button",
+      "value": "Restore default face"
+    },
+    {
+      "name": "face_reset_desc",
+      "value": "Clear the custom face saved on the clock and restore face 28 to its default look."
+    },
+    {
+      "name": "face_reset_msg",
+      "value": "This clears the custom face saved on the clock and restores face 28 to its default look."
+    },
+    {
+      "name": "face_reset_q",
+      "value": "Restore the default face?"
+    },
+    {
+      "name": "face_resetting",
+      "value": "Restoring…"
+    },
+    {
+      "name": "face_saved_to_library",
+      "value": "Saved to My Faces"
+    },
+    {
+      "name": "face_saving_to_clock",
+      "value": "Saving to the clock…"
+    },
+    {
+      "name": "face_share_desc",
+      "value": "Pixel Clock custom face. Import it in the Pixel Clock app or on the clock's web page"
+    },
+    {
+      "name": "face_share_failed",
+      "value": "Can't open the share panel"
+    },
+    {
+      "name": "face_share_filename",
+      "value": "PixelClock-face"
+    },
+    {
+      "name": "face_sheet_no_clock",
+      "value": "No clock is connected. You can edit or share now; to apply, connect to a clock on the home page first."
+    },
+    {
+      "name": "face_sheet_offline",
+      "value": "Can't reach the clock. Make sure this device and the clock are on the same Wi-Fi."
+    },
+    {
+      "name": "face_show_custom",
+      "value": "Show the custom face"
+    },
+    {
+      "name": "face_showing_custom",
+      "value": "Showing the custom face"
+    },
+    {
+      "name": "face_slot_desc",
+      "value": "Faces you make or import are saved to face 28 on the clock, and the clock switches to it automatically."
+    },
+    {
+      "name": "face_slot_desc_offline",
+      "value": "You can make and share faces now. To apply one, connect to a clock on the home page first."
+    },
+    {
+      "name": "face_slot_title",
+      "value": "Face 28: Custom"
+    },
+    {
+      "name": "face_status_current",
+      "value": "The clock is showing: %s"
+    },
+    {
+      "name": "face_status_no_clock",
+      "value": "No clock connected"
+    },
+    {
+      "name": "face_status_offline",
+      "value": "Can't reach the clock"
+    },
+    {
+      "name": "face_status_showing",
+      "value": "The clock is showing the custom face"
+    },
+    {
+      "name": "face_switch_failed",
+      "value": "Switch failed. Check your network"
+    },
+    {
+      "name": "face_switched_custom",
+      "value": "The clock switched to the custom face"
+    },
+    {
+      "name": "face_tag_analog",
+      "value": "Analog"
+    },
+    {
+      "name": "face_tag_animated",
+      "value": "Animated"
+    },
+    {
+      "name": "face_tag_brand",
+      "value": "Brand"
+    },
+    {
+      "name": "face_tag_cartoon",
+      "value": "Cartoon"
+    },
+    {
+      "name": "face_tag_illustration",
+      "value": "Illustration"
+    },
+    {
+      "name": "face_tag_info",
+      "value": "Info"
+    },
+    {
+      "name": "face_tag_minimal",
+      "value": "Minimal"
+    },
+    {
+      "name": "face_tag_particles",
+      "value": "Particles"
+    },
+    {
+      "name": "face_tag_pixel",
+      "value": "Pixel"
+    },
+    {
+      "name": "face_tag_retro",
+      "value": "Retro"
+    },
+    {
+      "name": "face_tag_text",
+      "value": "Text"
+    },
+    {
+      "name": "face_tag_toy",
+      "value": "Designer toy"
+    },
+    {
+      "name": "face_untitled",
+      "value": "Untitled face"
+    },
+    {
+      "name": "slot_device_busy",
+      "value": "The clock is low on memory right now. Please try again later."
+    },
+    {
+      "name": "slot_failed",
+      "value": "Can't reach the clock. Make sure this device and the clock are on the same Wi-Fi."
+    },
+    {
+      "name": "slot_incomplete_upload",
+      "value": "The transfer was interrupted. Please try again."
+    },
+    {
+      "name": "slot_invalid_face",
+      "value": "The clock rejected this face file."
+    },
+    {
+      "name": "slot_invalid_face_v5",
+      "value": "The clock rejected this face. Meteors, ripples, aurora, pixel hearts and custom effect colors need newer firmware. Wait for the clock to update itself, then try again."
+    },
+    {
+      "name": "slot_reset_done",
+      "value": "The custom face is back to its default."
+    },
+    {
+      "name": "slot_reset_failed",
+      "value": "The clock couldn't restore the default face. Please try again."
+    },
+    {
+      "name": "slot_save_busy",
+      "value": "The clock is handling another import. Please try again later."
+    },
+    {
+      "name": "slot_saved",
+      "value": "Face saved. The clock has switched to the custom face."
+    },
+    {
+      "name": "slot_saved_night",
+      "value": "Face saved. It will show when the clock leaves the night big clock."
+    },
+    {
+      "name": "slot_selection_failed",
+      "value": "Face saved, but the clock couldn't switch to it."
+    },
+    {
+      "name": "slot_storage_failed",
+      "value": "The clock couldn't save the face. Please try again."
+    },
+    {
+      "name": "slot_unconfirmed",
+      "value": "No confirmation from the clock. Check what the clock shows before trying again."
+    }
+  ]
+}

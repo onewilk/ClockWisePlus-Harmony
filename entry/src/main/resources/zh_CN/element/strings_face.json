@@ -1,0 +1,588 @@
+{
+  "string": [
+    {
+      "name": "editor_auto_contrast",
+      "value": "自动对比"
+    },
+    {
+      "name": "editor_backing",
+      "value": "底板"
+    },
+    {
+      "name": "editor_backing_color",
+      "value": "底板颜色"
+    },
+    {
+      "name": "editor_change_photo",
+      "value": "更换照片"
+    },
+    {
+      "name": "editor_copy_name",
+      "value": "%s 副本"
+    },
+    {
+      "name": "editor_discard",
+      "value": "不保存"
+    },
+    {
+      "name": "editor_effect",
+      "value": "附加动画"
+    },
+    {
+      "name": "editor_effect_color",
+      "value": "动画颜色"
+    },
+    {
+      "name": "editor_effect_fw_hint",
+      "value": "流星、水波、极光、像素爱心和自定义动画颜色需要较新的时钟固件。"
+    },
+    {
+      "name": "editor_font",
+      "value": "字体"
+    },
+    {
+      "name": "editor_footer",
+      "value": "点右上角「保存」，表盘会收进「我的表盘」并应用到时钟。分享在「我的表盘」里。"
+    },
+    {
+      "name": "editor_footer_offline",
+      "value": "还没有连接时钟。点右上角「保存」会先收进「我的表盘」，连上时钟后再应用。"
+    },
+    {
+      "name": "editor_hint_bg",
+      "value": "拖动时间可以移动位置。想换背景，点下面「更换照片」。"
+    },
+    {
+      "name": "editor_hint_empty",
+      "value": "先选一张照片，时钟屏幕只有 64×64 像素。"
+    },
+    {
+      "name": "editor_hint_photo",
+      "value": "拖动时间可以移动位置；拖动其余区域裁剪照片，双指缩放。"
+    },
+    {
+      "name": "editor_layout",
+      "value": "布局"
+    },
+    {
+      "name": "editor_legacy_file",
+      "value": "这是旧版表盘文件，只保留了照片，时间样式已按默认设置。"
+    },
+    {
+      "name": "editor_overwrite",
+      "value": "保存到当前"
+    },
+    {
+      "name": "editor_photo",
+      "value": "照片"
+    },
+    {
+      "name": "editor_photo_failed",
+      "value": "无法打开这张照片，请换一张图片"
+    },
+    {
+      "name": "editor_photo_tip",
+      "value": "时钟分辨率只有 64×64，适合放大照片的局部做像素风，远看效果更好；也可以用 AI 工具做一张 64×64 的像素图再选进来。"
+    },
+    {
+      "name": "editor_pick_photo",
+      "value": "选择照片"
+    },
+    {
+      "name": "editor_preview_time",
+      "value": "预览时间"
+    },
+    {
+      "name": "editor_save_as",
+      "value": "另存为"
+    },
+    {
+      "name": "editor_save_as_new",
+      "value": "另存为新表盘"
+    },
+    {
+      "name": "editor_save_changes_msg",
+      "value": "改动还没有保存。可以覆盖「%s」，或另存为一个新表盘；保存后会同时应用到时钟。"
+    },
+    {
+      "name": "editor_save_changes_q",
+      "value": "保存改动？"
+    },
+    {
+      "name": "editor_save_choice_msg",
+      "value": "覆盖「我的表盘」里的「%s」，还是另存为一个新表盘？保存后会同时应用到时钟。"
+    },
+    {
+      "name": "editor_save_new_msg",
+      "value": "这个表盘还没有保存，不保存的话返回后不会保留。保存后会同时应用到时钟。"
+    },
+    {
+      "name": "editor_save_new_q",
+      "value": "保存到「我的表盘」？"
+    },
+    {
+      "name": "editor_save_title",
+      "value": "保存表盘"
+    },
+    {
+      "name": "editor_saved_applied",
+      "value": "%s，时钟已切换到这个表盘。"
+    },
+    {
+      "name": "editor_saved_applied_toast",
+      "value": "已保存并应用到时钟"
+    },
+    {
+      "name": "editor_saved_apply_failed",
+      "value": "%s，但没能应用到时钟：%s"
+    },
+    {
+      "name": "editor_saved_apply_failed_toast",
+      "value": "已保存，应用到时钟失败"
+    },
+    {
+      "name": "editor_saved_applying",
+      "value": "%s，正在应用到时钟…"
+    },
+    {
+      "name": "editor_saved_as",
+      "value": "已保存为「%s」"
+    },
+    {
+      "name": "editor_saved_night",
+      "value": "%s并应用到时钟，时钟退出夜间大字模式后显示。"
+    },
+    {
+      "name": "editor_saved_offline",
+      "value": "%s。还没有连接时钟，连上后可以在「我的表盘」里应用。"
+    },
+    {
+      "name": "editor_text_color",
+      "value": "文字颜色"
+    },
+    {
+      "name": "editor_title_edit",
+      "value": "编辑表盘"
+    },
+    {
+      "name": "editor_unsaved",
+      "value": "未保存"
+    },
+    {
+      "name": "editor_zoom",
+      "value": "缩放"
+    },
+    {
+      "name": "face_apply",
+      "value": "应用到时钟"
+    },
+    {
+      "name": "face_backing_large",
+      "value": "大底板"
+    },
+    {
+      "name": "face_backing_small",
+      "value": "小底板"
+    },
+    {
+      "name": "face_custom_title",
+      "value": "自定义表盘"
+    },
+    {
+      "name": "face_cwf_compat",
+      "value": "自定义表盘文件（.cwf）与时钟自带网页的表盘制作页通用，可以互相导入。"
+    },
+    {
+      "name": "face_default_name",
+      "value": "我的表盘 %s"
+    },
+    {
+      "name": "face_delete_msg",
+      "value": "从「我的表盘」里删除「%s」。只删除本机保存的文件，不影响时钟。"
+    },
+    {
+      "name": "face_delete_q",
+      "value": "删除这个表盘？"
+    },
+    {
+      "name": "face_editor_failed",
+      "value": "无法打开编辑器"
+    },
+    {
+      "name": "face_effect_aurora",
+      "value": "极光"
+    },
+    {
+      "name": "face_effect_border",
+      "value": "边缘流光"
+    },
+    {
+      "name": "face_effect_heart",
+      "value": "像素爱心"
+    },
+    {
+      "name": "face_effect_meteor",
+      "value": "流星"
+    },
+    {
+      "name": "face_effect_none",
+      "value": "无"
+    },
+    {
+      "name": "face_effect_ripple",
+      "value": "水波"
+    },
+    {
+      "name": "face_effect_snow",
+      "value": "飘雪"
+    },
+    {
+      "name": "face_effect_stars",
+      "value": "星光"
+    },
+    {
+      "name": "face_font_atari",
+      "value": "Atari 街机"
+    },
+    {
+      "name": "face_font_classic",
+      "value": "经典点阵"
+    },
+    {
+      "name": "face_font_freesans_bold",
+      "value": "FreeSans 粗体"
+    },
+    {
+      "name": "face_font_freesans_bold_italic",
+      "value": "FreeSans 粗斜体"
+    },
+    {
+      "name": "face_font_picopixel",
+      "value": "Picopixel 像素"
+    },
+    {
+      "name": "face_font_pixel7",
+      "value": "像素 7 pt"
+    },
+    {
+      "name": "face_font_pixel8",
+      "value": "像素 8 pt"
+    },
+    {
+      "name": "face_font_transformer",
+      "value": "变形金刚数字"
+    },
+    {
+      "name": "face_fw_too_old",
+      "value": "当前固件 v%s 还不支持自定义表盘，需要 v%s 或更新版本。"
+    },
+    {
+      "name": "face_fw_too_old_full",
+      "value": "当前固件 v%s 还不支持自定义表盘，需要 v%s 或更新版本。时钟会自动更新固件。"
+    },
+    {
+      "name": "face_import_desc",
+      "value": "选择别人分享的 .cwf 表盘文件。在文件管理、聊天软件里也可以直接用「像素时钟」打开 .cwf 文件。"
+    },
+    {
+      "name": "face_import_footer",
+      "value": "应用到时钟或点「保存」后，会收进「我的表盘」，以后可以随时切换。"
+    },
+    {
+      "name": "face_import_legacy",
+      "value": "旧版表盘文件，预览只显示照片；导入后以时钟显示为准。"
+    },
+    {
+      "name": "face_import_pick",
+      "value": "选择表盘文件"
+    },
+    {
+      "name": "face_import_sheet",
+      "value": "导入表盘"
+    },
+    {
+      "name": "face_import_title",
+      "value": "导入表盘文件"
+    },
+    {
+      "name": "face_layout_one",
+      "value": "一行"
+    },
+    {
+      "name": "face_layout_two",
+      "value": "两行"
+    },
+    {
+      "name": "face_library",
+      "value": "我的表盘"
+    },
+    {
+      "name": "face_library_damaged",
+      "value": "这个表盘文件已损坏，可以删掉它"
+    },
+    {
+      "name": "face_library_empty",
+      "value": "应用到时钟或保存过的表盘会收在这里，可以随时再切换、编辑、分享。"
+    },
+    {
+      "name": "face_library_full",
+      "value": "「我的表盘」最多保存 %s 个，请先删除一些"
+    },
+    {
+      "name": "face_library_hint",
+      "value": "只是本机收藏的表盘，点一个可以应用到时钟、编辑、重命名、分享或删除。"
+    },
+    {
+      "name": "face_make",
+      "value": "制作表盘"
+    },
+    {
+      "name": "face_make_desc",
+      "value": "选一张照片裁成 64×64，设置时间的位置、字体、颜色、底板和附加动画，做好后应用到时钟，或分享给朋友。"
+    },
+    {
+      "name": "face_make_new",
+      "value": "制作新表盘"
+    },
+    {
+      "name": "face_name_empty",
+      "value": "名字不能为空"
+    },
+    {
+      "name": "face_name_placeholder",
+      "value": "表盘名字"
+    },
+    {
+      "name": "face_notice",
+      "value": "表盘内容来自互联网爱好者自制，仅供学习体验。"
+    },
+    {
+      "name": "face_number",
+      "value": "编号 %s"
+    },
+    {
+      "name": "face_number_title",
+      "value": "表盘 %s"
+    },
+    {
+      "name": "face_read_failed",
+      "value": "无法读取这个文件"
+    },
+    {
+      "name": "face_received",
+      "value": "收到的表盘"
+    },
+    {
+      "name": "face_received_file",
+      "value": "收到的表盘文件"
+    },
+    {
+      "name": "face_rename",
+      "value": "重命名"
+    },
+    {
+      "name": "face_renamed",
+      "value": "已重命名"
+    },
+    {
+      "name": "face_reset",
+      "value": "恢复默认"
+    },
+    {
+      "name": "face_reset_button",
+      "value": "恢复默认表盘"
+    },
+    {
+      "name": "face_reset_desc",
+      "value": "清除时钟上保存的自定义表盘，28 号表盘恢复成默认样式。"
+    },
+    {
+      "name": "face_reset_msg",
+      "value": "会清除时钟上保存的自定义表盘，28 号表盘恢复成默认样式。"
+    },
+    {
+      "name": "face_reset_q",
+      "value": "恢复默认表盘？"
+    },
+    {
+      "name": "face_resetting",
+      "value": "正在恢复…"
+    },
+    {
+      "name": "face_saved_to_library",
+      "value": "已保存到「我的表盘」"
+    },
+    {
+      "name": "face_saving_to_clock",
+      "value": "正在保存到时钟…"
+    },
+    {
+      "name": "face_share_desc",
+      "value": "像素时钟自定义表盘，可在「像素时钟」App 或时钟网页里导入"
+    },
+    {
+      "name": "face_share_failed",
+      "value": "无法打开分享面板"
+    },
+    {
+      "name": "face_share_filename",
+      "value": "像素时钟表盘"
+    },
+    {
+      "name": "face_sheet_no_clock",
+      "value": "还没有连接时钟。可以先编辑或分享；应用到时钟需要先在首页连接时钟。"
+    },
+    {
+      "name": "face_sheet_offline",
+      "value": "连不上时钟，请确认本机和时钟连的是同一个 WiFi。"
+    },
+    {
+      "name": "face_show_custom",
+      "value": "让时钟显示自定义表盘"
+    },
+    {
+      "name": "face_showing_custom",
+      "value": "已在显示自定义表盘"
+    },
+    {
+      "name": "face_slot_desc",
+      "value": "制作或导入的表盘会保存到时钟的 28 号表盘，并自动切换过去。"
+    },
+    {
+      "name": "face_slot_desc_offline",
+      "value": "可以先制作、分享表盘；应用到时钟需要先在首页连接时钟。"
+    },
+    {
+      "name": "face_slot_title",
+      "value": "28 号 Custom 表盘"
+    },
+    {
+      "name": "face_status_current",
+      "value": "时钟当前显示：%s"
+    },
+    {
+      "name": "face_status_no_clock",
+      "value": "还没有连接时钟"
+    },
+    {
+      "name": "face_status_offline",
+      "value": "连不上时钟"
+    },
+    {
+      "name": "face_status_showing",
+      "value": "时钟正在显示自定义表盘"
+    },
+    {
+      "name": "face_switch_failed",
+      "value": "切换失败，请检查网络"
+    },
+    {
+      "name": "face_switched_custom",
+      "value": "时钟已切换到自定义表盘"
+    },
+    {
+      "name": "face_tag_analog",
+      "value": "模拟"
+    },
+    {
+      "name": "face_tag_animated",
+      "value": "动画"
+    },
+    {
+      "name": "face_tag_brand",
+      "value": "品牌"
+    },
+    {
+      "name": "face_tag_cartoon",
+      "value": "卡通"
+    },
+    {
+      "name": "face_tag_illustration",
+      "value": "插画"
+    },
+    {
+      "name": "face_tag_info",
+      "value": "信息"
+    },
+    {
+      "name": "face_tag_minimal",
+      "value": "极简"
+    },
+    {
+      "name": "face_tag_particles",
+      "value": "粒子"
+    },
+    {
+      "name": "face_tag_pixel",
+      "value": "像素"
+    },
+    {
+      "name": "face_tag_retro",
+      "value": "复古"
+    },
+    {
+      "name": "face_tag_text",
+      "value": "文字"
+    },
+    {
+      "name": "face_tag_toy",
+      "value": "潮玩"
+    },
+    {
+      "name": "face_untitled",
+      "value": "未命名表盘"
+    },
+    {
+      "name": "slot_device_busy",
+      "value": "时钟暂时没有足够的内存，请稍后重试。"
+    },
+    {
+      "name": "slot_failed",
+      "value": "连不上时钟，请确认本机和时钟在同一个 WiFi。"
+    },
+    {
+      "name": "slot_incomplete_upload",
+      "value": "文件传输中断，请重试。"
+    },
+    {
+      "name": "slot_invalid_face",
+      "value": "时钟拒绝了这个表盘文件。"
+    },
+    {
+      "name": "slot_invalid_face_v5",
+      "value": "时钟拒绝了这个表盘。用了流星、水波、极光、像素爱心或自定义动画颜色时需要较新的固件，请等时钟自动更新后再试。"
+    },
+    {
+      "name": "slot_reset_done",
+      "value": "已恢复默认的自定义表盘。"
+    },
+    {
+      "name": "slot_reset_failed",
+      "value": "时钟未能恢复默认表盘，请重试。"
+    },
+    {
+      "name": "slot_save_busy",
+      "value": "时钟正在处理另一次导入，请稍后重试。"
+    },
+    {
+      "name": "slot_saved",
+      "value": "表盘已保存，时钟已切换到自定义表盘。"
+    },
+    {
+      "name": "slot_saved_night",
+      "value": "表盘已保存，退出夜间大字模式后显示。"
+    },
+    {
+      "name": "slot_selection_failed",
+      "value": "表盘已保存，但时钟未能切换到该表盘。"
+    },
+    {
+      "name": "slot_storage_failed",
+      "value": "时钟未能保存表盘，请重试。"
+    },
+    {
+      "name": "slot_unconfirmed",
+      "value": "没有收到时钟的确认，请先看一下时钟上的显示再决定是否重试。"
+    }
+  ]
+}

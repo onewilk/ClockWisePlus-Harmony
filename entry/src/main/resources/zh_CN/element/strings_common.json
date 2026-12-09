@@ -1,0 +1,220 @@
+{
+  "string": [
+    {
+      "name": "app_subtitle",
+      "value": "ClockWise Plus 时钟助手"
+    },
+    {
+      "name": "app_title",
+      "value": "像素时钟"
+    },
+    {
+      "name": "color_black",
+      "value": "黑色"
+    },
+    {
+      "name": "color_blue",
+      "value": "蓝色"
+    },
+    {
+      "name": "color_cyan",
+      "value": "青色"
+    },
+    {
+      "name": "color_lavender",
+      "value": "淡紫色"
+    },
+    {
+      "name": "color_mint",
+      "value": "薄荷绿"
+    },
+    {
+      "name": "color_orange",
+      "value": "橙色"
+    },
+    {
+      "name": "color_pink",
+      "value": "粉色"
+    },
+    {
+      "name": "color_red",
+      "value": "红色"
+    },
+    {
+      "name": "color_rgb565_hint",
+      "value": "时钟用 RGB565 显示，颜色会按它能显示的最接近值保存"
+    },
+    {
+      "name": "color_white",
+      "value": "白色"
+    },
+    {
+      "name": "color_yellow",
+      "value": "黄色"
+    },
+    {
+      "name": "common_back",
+      "value": "返回"
+    },
+    {
+      "name": "common_browser_failed",
+      "value": "无法打开浏览器"
+    },
+    {
+      "name": "common_cancel",
+      "value": "取消"
+    },
+    {
+      "name": "common_clock_name",
+      "value": "时钟 %s"
+    },
+    {
+      "name": "common_count",
+      "value": "%s 个"
+    },
+    {
+      "name": "common_custom",
+      "value": "自定义"
+    },
+    {
+      "name": "common_default",
+      "value": "默认"
+    },
+    {
+      "name": "common_delete",
+      "value": "删除"
+    },
+    {
+      "name": "common_deleted",
+      "value": "已删除"
+    },
+    {
+      "name": "common_edit",
+      "value": "编辑"
+    },
+    {
+      "name": "common_fw_changelog",
+      "value": "固件更新日志"
+    },
+    {
+      "name": "common_fw_version",
+      "value": "固件 v%s"
+    },
+    {
+      "name": "common_no_app_for_link",
+      "value": "没有能打开这个链接的应用"
+    },
+    {
+      "name": "common_off",
+      "value": "关闭"
+    },
+    {
+      "name": "common_ok",
+      "value": "确定"
+    },
+    {
+      "name": "common_retry",
+      "value": "重试"
+    },
+    {
+      "name": "common_save",
+      "value": "保存"
+    },
+    {
+      "name": "common_save_failed",
+      "value": "保存失败"
+    },
+    {
+      "name": "common_saving",
+      "value": "保存中…"
+    },
+    {
+      "name": "common_share",
+      "value": "分享"
+    },
+    {
+      "name": "common_unknown",
+      "value": "未知"
+    },
+    {
+      "name": "err_bad_config",
+      "value": "设备返回数据异常，未识别到固件版本"
+    },
+    {
+      "name": "err_cloud_bad_data",
+      "value": "云端查找服务返回的数据无法识别"
+    },
+    {
+      "name": "err_cloud_failed",
+      "value": "云端查找失败，请检查网络连接"
+    },
+    {
+      "name": "err_cloud_unavailable",
+      "value": "云端查找服务暂时不可用（HTTP %s）"
+    },
+    {
+      "name": "err_erase",
+      "value": "擦除失败（HTTP %s）"
+    },
+    {
+      "name": "err_face_bad_size",
+      "value": "不是有效的表盘文件（大小不对）"
+    },
+    {
+      "name": "err_face_corrupt",
+      "value": "表盘文件已损坏（校验不通过）"
+    },
+    {
+      "name": "err_face_invalid",
+      "value": "不是有效的表盘文件"
+    },
+    {
+      "name": "err_file_too_large",
+      "value": "文件太大，不是表盘文件"
+    },
+    {
+      "name": "err_host_not_found",
+      "value": "找不到这个地址"
+    },
+    {
+      "name": "err_network",
+      "value": "网络错误"
+    },
+    {
+      "name": "err_network_code",
+      "value": "网络错误（%s）"
+    },
+    {
+      "name": "err_no_local_ip",
+      "value": "没有获取到本机的局域网地址，请先连接 WiFi"
+    },
+    {
+      "name": "err_read_adc",
+      "value": "读取 ADC 失败（HTTP %s）"
+    },
+    {
+      "name": "err_read_config",
+      "value": "读取配置失败（HTTP %s）"
+    },
+    {
+      "name": "err_refused",
+      "value": "连不上这个地址，时钟可能关机了或者换了 IP"
+    },
+    {
+      "name": "err_restart",
+      "value": "重启失败（HTTP %s）"
+    },
+    {
+      "name": "err_save_http",
+      "value": "保存失败（HTTP %s）"
+    },
+    {
+      "name": "err_store_not_ready",
+      "value": "本地存储未初始化"
+    },
+    {
+      "name": "err_timeout",
+      "value": "时钟没有回应（连接超时）"
+    }
+  ]
+}

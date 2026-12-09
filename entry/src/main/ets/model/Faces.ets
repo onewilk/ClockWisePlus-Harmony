@@ -1,3 +1,5 @@
+import { tr } from '../common/I18n';
+
 /**
  * 表盘元数据：编号与固件 clockFace 参数一一对应（1~28），名称与设备 API 文档的表盘编号表一致。
  * 预览图在 resources/rawfile/faces/NN.webp（来自 ClockWise Plus 文档站）。
@@ -6,11 +8,14 @@ export const FACE_COUNT: number = 28;
 export const CUSTOM_FACE_ID: number = 28;
 
 /** 表盘选择和展示处统一显示的提示 */
-export const FACE_NOTICE: string = '表盘内容来自互联网爱好者自制，仅供学习体验。';
+export function faceNotice(): string {
+  return tr('face_notice');
+}
 
 export class FaceInfo {
   id: number;
   name: string;
+  /** 分类标签的资源键，显示用 tagText() */
   tag: string;
 
   constructor(id: number, name: string, tag: string) {
@@ -21,6 +26,10 @@ export class FaceInfo {
 
   title(): string {
     return this.name;
+  }
+
+  tagText(): string {
+    return tr(this.tag);
   }
 
   hasPreview(): boolean {
@@ -38,34 +47,34 @@ export class FaceInfo {
 }
 
 export const FACES: FaceInfo[] = [
-  new FaceInfo(1, 'Super Mario', '像素'),
-  new FaceInfo(2, 'Pac Man', '动画'),
-  new FaceInfo(3, 'World Map', '信息'),
-  new FaceInfo(4, 'Time In Words', '文字'),
-  new FaceInfo(5, 'Clock Tower', '模拟'),
-  new FaceInfo(6, 'Pokedex', '像素'),
-  new FaceInfo(7, 'Retro Computer', '复古'),
-  new FaceInfo(8, 'Snoopy', '卡通'),
-  new FaceInfo(9, 'Nyan Cat', '动画'),
-  new FaceInfo(10, 'Transformer', '动画'),
-  new FaceInfo(11, 'Minecraft-Torch', '像素'),
-  new FaceInfo(12, 'Coffee', '插画'),
-  new FaceInfo(13, 'Pepsi', '品牌'),
-  new FaceInfo(14, 'Pikachu', '卡通'),
-  new FaceInfo(15, 'Shar Pei Dog', '卡通'),
-  new FaceInfo(16, 'Girl', '插画'),
-  new FaceInfo(17, 'Kirby', '卡通'),
-  new FaceInfo(18, 'Labubu-Zimomo', '潮玩'),
-  new FaceInfo(19, 'Hello Kitty', '卡通'),
-  new FaceInfo(20, 'Twinkle Twinkle', '动画'),
-  new FaceInfo(21, 'Zootopia', '卡通'),
-  new FaceInfo(22, 'Minecraft-Village', '像素'),
-  new FaceInfo(23, 'Codex', '极简'),
-  new FaceInfo(24, 'Rainy Window', '动画'),
-  new FaceInfo(25, 'GTA VI', '品牌'),
-  new FaceInfo(26, 'Zelda-Sunrise', '动画'),
-  new FaceInfo(27, 'Particle Time', '粒子'),
-  new FaceInfo(28, 'Custom', '自定义')
+  new FaceInfo(1, 'Super Mario', 'face_tag_pixel'),
+  new FaceInfo(2, 'Pac Man', 'face_tag_animated'),
+  new FaceInfo(3, 'World Map', 'face_tag_info'),
+  new FaceInfo(4, 'Time In Words', 'face_tag_text'),
+  new FaceInfo(5, 'Clock Tower', 'face_tag_analog'),
+  new FaceInfo(6, 'Pokedex', 'face_tag_pixel'),
+  new FaceInfo(7, 'Retro Computer', 'face_tag_retro'),
+  new FaceInfo(8, 'Snoopy', 'face_tag_cartoon'),
+  new FaceInfo(9, 'Nyan Cat', 'face_tag_animated'),
+  new FaceInfo(10, 'Transformer', 'face_tag_animated'),
+  new FaceInfo(11, 'Minecraft-Torch', 'face_tag_pixel'),
+  new FaceInfo(12, 'Coffee', 'face_tag_illustration'),
+  new FaceInfo(13, 'Pepsi', 'face_tag_brand'),
+  new FaceInfo(14, 'Pikachu', 'face_tag_cartoon'),
+  new FaceInfo(15, 'Shar Pei Dog', 'face_tag_cartoon'),
+  new FaceInfo(16, 'Girl', 'face_tag_illustration'),
+  new FaceInfo(17, 'Kirby', 'face_tag_cartoon'),
+  new FaceInfo(18, 'Labubu-Zimomo', 'face_tag_toy'),
+  new FaceInfo(19, 'Hello Kitty', 'face_tag_cartoon'),
+  new FaceInfo(20, 'Twinkle Twinkle', 'face_tag_animated'),
+  new FaceInfo(21, 'Zootopia', 'face_tag_cartoon'),
+  new FaceInfo(22, 'Minecraft-Village', 'face_tag_pixel'),
+  new FaceInfo(23, 'Codex', 'face_tag_minimal'),
+  new FaceInfo(24, 'Rainy Window', 'face_tag_animated'),
+  new FaceInfo(25, 'GTA VI', 'face_tag_brand'),
+  new FaceInfo(26, 'Zelda-Sunrise', 'face_tag_animated'),
+  new FaceInfo(27, 'Particle Time', 'face_tag_particles'),
+  new FaceInfo(28, 'Custom', 'common_custom')
 ];
 
 /** 编号越界时返回 undefined，调用方自己兜底，避免直接下标访问崩溃 */
@@ -80,5 +89,5 @@ export function findFace(id: number): FaceInfo | undefined {
 
 export function faceTitle(id: number): string {
   const f: FaceInfo | undefined = findFace(id);
-  return f === undefined ? `表盘 ${id}` : f.title();
+  return f === undefined ? tr('face_number_title', String(id)) : f.title();
 }

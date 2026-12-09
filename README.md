@@ -2,11 +2,13 @@
 
 [ClockWise Plus](https://topyuan.top/clock/) 64×64 像素时钟的 HarmonyOS 原生客户端（Stage 模型 / ArkTS）。时钟原本要用浏览器打开局域网 IP、在网页表单里配置；这个 App 把配网、找时钟、改设置、换表盘和做自定义表盘都做成了原生界面，打开就能用。
 
+**下载**：[华为应用市场](https://appgallery.huawei.com/app/detail?id=wilk.cp.next)（手机、平板、PC/2in1）
+
 > 本项目是第三方开源客户端，与 ClockWise Plus 固件作者、上游 ClockWise 项目没有隶属关系。时钟固件和云端查找服务由 ClockWise Plus 项目提供。
 
-- 应用名「像素时钟」，包名 `wilk.cp.next`
-- 支持 HarmonyOS 5.0.0(12) 及以上的手机、平板、2in1
-- 即将上架华为应用市场
+- 应用名「像素时钟」（英文 Pixel Clock），包名 `wilk.cp.next`
+- 支持 HarmonyOS 5.0.0(12) 及以上的手机、平板、PC/2in1
+- 界面支持简体中文和英文，跟随系统语言
 
 ## 截图
 
@@ -59,6 +61,7 @@
 - **没连上时钟也能用**：表盘预览照常能看，切换类选项置灰并写明原因；自定义表盘（我的表盘、制作、导入、分享）不需要连接时钟。
 - **平板和 PC**：内容区宽度到 840vp 以上（平板横屏、PC 窗口）时，首页、时钟设置、自定义表盘、编辑器、关于页自动改成两栏；窗口拖窄后回到单栏；PC 上可点的地方有鼠标悬停高亮。
 - **时钟网页兜底**：首页时钟卡片上的「网页」在 App 里打开时钟自带的设置页，固件新增的功能 App 还没跟上时也能用。
+- **中英双语**：系统语言是中文时显示简体中文，其他语言一律显示英文；App 里不单独设语言开关，使用中途切换系统语言界面会跟着换。
 - **全球在线设备**：在「使用说明与关于」里查看各地在线时钟的分布图（固件作者提供）。
 
 App 只和局域网里的时钟直接通信，没有账号，不收集个人信息；「云端查找」会访问固件作者提供的查找接口。详见 [隐私政策草稿](docs/privacy-policy.md)。
@@ -75,6 +78,7 @@ App 只和局域网里的时钟直接通信，没有账号，不收集个人信�
 TASK=assembleApp ./scripts/build.sh default release       # 上架用的 .app（先在本地配好发布签名）
 ./tools/logic_test.sh                                     # 纯逻辑单元测试
 ./tools/cwf_compat_test.sh                                # 自定义表盘与时钟编辑器逐字节、逐帧比对（需联网）
+python3 tools/i18n_check.py                               # 检查中英字符串一一对应、代码里没有漏掉的中文
 python3 tools/make_icon.py                                # 重新生成分层图标和商店图标
 ```
 
@@ -84,6 +88,7 @@ python3 tools/make_icon.py                                # 重新生成分层�
 entry/src/main/ets/
 ├── entryability/EntryAbility.ets   # 启动；接收其他应用打开或分享来的 .cwf
 ├── common/
+│   ├── I18n.ets               # 界面文字：tr('键', 参数...)，读 resources 里的中英字符串
 │   ├── Ui.ets                 # toast / 跳转 / 应用内打开网页，统一走 UIContext
 │   ├── CwfFiles.ets           # .cwf 读写、系统分享
 │   └── CwfPainter.ets         # 64×64 帧绘制、照片解码与裁剪、缩略图
@@ -113,8 +118,11 @@ entry/src/main/ets/
     ├── CustomFaceEditorPage.ets # 表盘编辑器
     ├── DeviceWebPage.ets      # 应用内网页（时钟自带网页和所有外部链接）
     └── AboutPage.ets          # 使用说明、常见问题、隐私、相关链接
+entry/src/main/resources/
+├── base/element/              # 英文字符串（系统语言不是中文时的兜底）
+└── zh_CN/element/             # 简体中文字符串
 docs/                          # 隐私政策草稿、截图、商店图标
-tools/                         # 图标生成、逻辑测试、表盘兼容性测试
+tools/                         # 图标生成、多语言检查、逻辑测试、表盘兼容性测试
 scripts/build.sh               # 命令行构建
 ```
 
@@ -129,7 +137,8 @@ scripts/build.sh               # 命令行构建
 7. **自定义表盘协议**：`POST /custom-clockface/slot`（请求头 `X-Clockface-Editor: 1`，请求体为 .cwf 原始字节，大小只能是 4620/4624/4626/4628），响应头 `X-Clockface-Deferred: 1` 表示夜间大字模式结束后才显示；失败时响应体是错误码。`DELETE` 同一地址恢复默认。固件没有读回表盘或截屏的接口。.cwf 格式见 `model/CustomFace.ets` 文件头注释；时钟编辑器脚本升级后先跑 `tools/cwf_compat_test.sh`。
 8. **文件「打开方式」**：`module.json5` 里 `viewData` 的 uris 要写 `type`（自定义 UTD）和 `"linkFeature": "FileOpen"`；系统分享（`sendData`）用的是 `utd`。
 9. **ArkUI 的坑**：子组件里会变的参数要用 `@Prop`，`@Builder` 按值传参不会随状态刷新；`drawImage(ImageBitmap, …)` 的目标尺寸按物理像素算；`PinchGesture` 和 `PanGesture` 互斥组合时双指缩放永远触发不了（编辑器改成自己跟踪触点）。
-10. **只支持 ClockWise Plus 固件**：上游 ClockWise 固件的接口不同（版本头 `CW_FW_VERSION`、`/set` 每次只收一个 URL 参数、没有换表盘），目前不兼容。
+10. **界面文字走资源**：`resources/base` 放英文（兜底），`zh_CN` 放简体中文，代码里用 `tr('键', 参数...)`，占位符只用 `%s`。模块顶层的常量会在 `initI18n()` 之前求值，带文字的要写成函数；系统语言变化时 `EntryAbility.onConfigurationUpdate` 重新加载首页。改完文字跑 `tools/i18n_check.py`。
+11. **只支持 ClockWise Plus 固件**：上游 ClockWise 固件的接口不同（版本头 `CW_FW_VERSION`、`/set` 每次只收一个 URL 参数、没有换表盘），目前不兼容。
 
 ## 致谢与声明
 

@@ -1,3 +1,5 @@
+import { tr } from '../common/I18n';
+
 /**
  * ClockWise Plus 设备配置模型
  *
@@ -165,39 +167,39 @@ export class ClockConfig {
   /** 累计运行时长文案 */
   runtimeText(): string {
     if (this.totalYear === 0 && this.totalMonth === 0 && this.totalDay === 0) {
-      return '不足 1 天';
+      return tr('cfg_runtime_lt_day');
     }
     const parts: string[] = [];
     if (this.totalYear > 0) {
-      parts.push(`${this.totalYear} 年`);
+      parts.push(tr('cfg_runtime_years', String(this.totalYear)));
     }
     if (this.totalMonth > 0) {
-      parts.push(`${this.totalMonth} 个月`);
+      parts.push(tr('cfg_runtime_months', String(this.totalMonth)));
     }
-    parts.push(`${this.totalDay} 天`);
+    parts.push(tr('cfg_runtime_days', String(this.totalDay)));
     return parts.join(' ');
   }
 
   /** 亮度模式文案 */
   brightMethodText(): string {
     if (this.brightMethod === 0) {
-      return '环境光自动调节';
+      return tr('cfg_bright_auto');
     }
-    return this.brightMethod === 1 ? '按时间段调节' : '固定亮度';
+    return this.brightMethod === 1 ? tr('cfg_bright_schedule') : tr('cfg_bright_fixed');
   }
 
   nightModeText(): string {
     if (this.nightMode === 0) {
-      return '无策略';
+      return tr('cfg_night_none');
     }
-    return this.nightMode === 1 ? '关闭显示' : '超大时钟';
+    return this.nightMode === 1 ? tr('cfg_night_off') : tr('cfg_night_big');
   }
 
   autoChangeText(): string {
     if (this.autoChange === 0) {
-      return '关闭';
+      return tr('common_off');
     }
-    return this.autoChange === 1 ? '顺序轮换' : '随机轮换';
+    return this.autoChange === 1 ? tr('cfg_auto_order') : tr('cfg_auto_random');
   }
 
   rotationText(): string {
@@ -232,26 +234,26 @@ export class ClockConfig {
    */
   validate(): string {
     if (this.ntpServer.length === 0) {
-      return 'NTP 服务器不能为空';
+      return tr('cfg_err_ntp_empty');
     }
     if (/\s/.test(this.ntpServer)) {
-      return 'NTP 服务器地址里不能有空格';
+      return tr('cfg_err_ntp_space');
     }
     if (this.timemode === 1 && !ClockConfig.isValidPosix(this.posix)) {
-      return 'POSIX 时区字符串格式不正确';
+      return tr('cfg_err_posix');
     }
     if (this.timemode === 0 && ClockConfig.parseOffset(this.sqtext) === null) {
-      return 'UTC 偏移格式不正确';
+      return tr('cfg_err_offset');
     }
     if (!ClockConfig.inRange(this.nightStarth, 0, 23) || !ClockConfig.inRange(this.nightEndh, 0, 23) ||
       !ClockConfig.inRange(this.nightStartm, 0, 59) || !ClockConfig.inRange(this.nightEndm, 0, 59)) {
-      return '夜间时段不正确';
+      return tr('cfg_err_night_range');
     }
     if (!ClockConfig.inRange(this.autoBrightMin, 1, 300) || !ClockConfig.inRange(this.autoBrightMax, 800, 4095)) {
-      return '光照阈值超出范围';
+      return tr('cfg_err_light_range');
     }
     if (this.autoInterval !== 0 && (this.autoInterval < 10 || this.autoInterval > 1440 || this.autoInterval % 10 !== 0)) {
-      return '换表盘间隔只能是每天 0 点，或 10~1440 分钟内 10 的倍数';
+      return tr('cfg_err_interval');
     }
     return '';
   }

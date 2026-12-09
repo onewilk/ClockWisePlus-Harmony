@@ -1,0 +1,464 @@
+{
+  "string": [
+    {
+      "name": "about_disclaimer",
+      "value": "This app is a third-party client for the ClockWise Plus pixel clock and is not affiliated with the firmware author. The clock firmware and the cloud search service are provided by the ClockWise Plus project."
+    },
+    {
+      "name": "about_faq",
+      "value": "FAQ"
+    },
+    {
+      "name": "about_faq_bright_a",
+      "value": "Under “Brightness”, choose ambient light or schedule; then under “Night mode”, choose screen off or big clock. In ambient light mode, if night mode never starts, raise the night threshold."
+    },
+    {
+      "name": "about_faq_bright_q",
+      "value": "The screen is too bright at night?"
+    },
+    {
+      "name": "about_faq_feature_a",
+      "value": "The clock updates its firmware automatically, and the app may not have caught up yet. Tap “Web” on the clock card on the home page to use the clock's own settings page."
+    },
+    {
+      "name": "about_faq_feature_q",
+      "value": "The clock has a new feature I can't find in the app?"
+    },
+    {
+      "name": "about_faq_notfound_a",
+      "value": "Cloud search needs this device and the clock to share the same public IP, so it may fail on campus or office networks, or with a VPN on. Use “Scan network” instead, or look up the clock's IP in your router and enter it manually. Giving the clock a fixed IP in your router helps."
+    },
+    {
+      "name": "about_faq_notfound_q",
+      "value": "The home page can't find my clock?"
+    },
+    {
+      "name": "about_faq_reprompt_a",
+      "value": "Usually the Wi-Fi password was wrong or a 5 GHz network was chosen. The clock only supports 2.4 GHz Wi-Fi. Just set it up again."
+    },
+    {
+      "name": "about_faq_reprompt_q",
+      "value": "The clock asks for setup again after setup?"
+    },
+    {
+      "name": "about_faq_setup_a",
+      "value": "Turn off VPN and smart network switching such as “WLAN+” on this device, make sure you joined the -Clock- hotspot, then tap “Retry”. If the system says the WLAN has no internet access, choose to stay connected."
+    },
+    {
+      "name": "about_faq_setup_q",
+      "value": "Joined the hotspot during setup, but nothing happens?"
+    },
+    {
+      "name": "about_faq_time_a",
+      "value": "Check the time server under “Time” (in mainland China, Aliyun or Tencent Cloud works best), and set “Time zone” to your local offset (+8:00 in China). pool.ntp.org is not recommended."
+    },
+    {
+      "name": "about_faq_time_q",
+      "value": "The time is wrong?"
+    },
+    {
+      "name": "about_link_changelog_desc",
+      "value": "The clock updates its firmware automatically"
+    },
+    {
+      "name": "about_link_docs",
+      "value": "Clock user guide"
+    },
+    {
+      "name": "about_link_docs_desc",
+      "value": "ClockWise Plus documentation (in Chinese)"
+    },
+    {
+      "name": "about_link_map",
+      "value": "Clocks online worldwide"
+    },
+    {
+      "name": "about_link_map_desc",
+      "value": "Map of running clocks around the world, by the firmware author"
+    },
+    {
+      "name": "about_link_source",
+      "value": "Source code of this app"
+    },
+    {
+      "name": "about_link_source_desc",
+      "value": "Open source on GitHub. Feedback welcome"
+    },
+    {
+      "name": "about_link_upstream",
+      "value": "ClockWise open source project"
+    },
+    {
+      "name": "about_link_upstream_desc",
+      "value": "Upstream project of the clock firmware"
+    },
+    {
+      "name": "about_links",
+      "value": "Links"
+    },
+    {
+      "name": "about_privacy",
+      "value": "Privacy"
+    },
+    {
+      "name": "about_privacy_1",
+      "value": "The app has no accounts. It doesn't collect or upload any personal information, and has no analytics or ads."
+    },
+    {
+      "name": "about_privacy_2",
+      "value": "“Cloud search” uses a lookup service provided by the firmware author (topyuan.top), which returns the local addresses of clocks on the same network based on your public IP. Otherwise, the app only talks directly to the clock on your local network."
+    },
+    {
+      "name": "about_privacy_3",
+      "value": "“Links” open third-party web pages inside the app (GitHub pages of this app and the upstream project, the firmware author's documentation, changelog and online device map). Some of these pages include third-party analytics (such as 51.la), handled by their providers."
+    },
+    {
+      "name": "about_privacy_4",
+      "value": "WLAN information is only used to recognize the clock's hotspot and choose the network range to scan. Saved clocks (IP, chip ID, firmware version) stay on this device and are deleted when you uninstall the app."
+    },
+    {
+      "name": "about_quick_start",
+      "value": "Quick start"
+    },
+    {
+      "name": "about_security",
+      "value": "Security"
+    },
+    {
+      "name": "about_security_text",
+      "value": "The clock's local network interface has no password: any device on the same network can change its settings, restart it or clear its Wi-Fi. Use it only on trusted networks such as your home, and never expose the clock to the internet."
+    },
+    {
+      "name": "about_step_custom",
+      "value": "Custom faces: open “Custom face” from “Clock faces” on the home page or the “Faces” tab in settings. Make a face from a photo and apply it to the clock, or send it to friends with system sharing. Received .cwf files open directly in Pixel Clock. Faces you apply or save are kept in “My Faces”, where you can switch, edit, rename and share them any time."
+    },
+    {
+      "name": "about_step_find",
+      "value": "Find the clock: with this device and the clock on the same Wi-Fi, the home page searches through the cloud automatically. If that fails, scan the local network or enter the IP the clock shows on its screen at startup."
+    },
+    {
+      "name": "about_step_settings",
+      "value": "Change settings: tap a clock to open its settings. “Faces” switches faces and sets up auto change; “Settings” covers brightness, night mode, time, time zone and the screen. Changes are written to the clock right away (when you release a slider, or press Enter after typing). “Maintenance” restarts the clock or clears its Wi-Fi."
+    },
+    {
+      "name": "about_step_setup",
+      "value": "Set up a new clock first: on the home page, tap “Set up new clock”, join the clock's -Clock- hotspot in the system WLAN settings as prompted, then enter your home 2.4 GHz Wi-Fi on the clock's page."
+    },
+    {
+      "name": "about_title",
+      "value": "Help & about"
+    },
+    {
+      "name": "about_version",
+      "value": "Version %s"
+    },
+    {
+      "name": "home_all_saved",
+      "value": "Nearby clocks are already in My Clocks"
+    },
+    {
+      "name": "home_checking",
+      "value": "Checking…"
+    },
+    {
+      "name": "home_cloud_none",
+      "value": "Cloud search found no clock on this network. Try scanning the local network"
+    },
+    {
+      "name": "home_cloud_search",
+      "value": "Cloud search"
+    },
+    {
+      "name": "home_cloud_searching",
+      "value": "Searching via cloud…"
+    },
+    {
+      "name": "home_connect",
+      "value": "Connect"
+    },
+    {
+      "name": "home_connecting",
+      "value": "Connecting"
+    },
+    {
+      "name": "home_cwf_read_failed",
+      "value": "Can't read this face file"
+    },
+    {
+      "name": "home_delete_msg",
+      "value": "Remove %s (%s) from the list on this device? The clock's own settings won't change."
+    },
+    {
+      "name": "home_delete_q",
+      "value": "Remove this clock?"
+    },
+    {
+      "name": "home_faces",
+      "value": "Clock faces"
+    },
+    {
+      "name": "home_finding",
+      "value": "Searching…"
+    },
+    {
+      "name": "home_footer",
+      "value": "Third-party client · Clock and firmware by the ClockWise Plus project"
+    },
+    {
+      "name": "home_ip_empty",
+      "value": "Enter the clock's local IP"
+    },
+    {
+      "name": "home_ip_invalid",
+      "value": "Invalid address, e.g. 192.168.1.23"
+    },
+    {
+      "name": "home_ip_placeholder",
+      "value": "e.g. 192.168.1.23"
+    },
+    {
+      "name": "home_ip_unreachable",
+      "value": "Can't reach this address. Check the IP, and make sure this device and the clock are on the same Wi-Fi"
+    },
+    {
+      "name": "home_my_clocks",
+      "value": "My Clocks"
+    },
+    {
+      "name": "home_my_clocks_sub",
+      "value": "Long press to remove"
+    },
+    {
+      "name": "home_nearby",
+      "value": "Nearby clocks"
+    },
+    {
+      "name": "home_none_new",
+      "value": "No new clocks found"
+    },
+    {
+      "name": "home_not_found_text",
+      "value": "Cloud search matches clocks that share this device's public IP, so it may not work on campus or office networks, or with a VPN. You can scan the current network, or enter the IP the clock shows on its screen at startup."
+    },
+    {
+      "name": "home_not_found_title",
+      "value": "Can't find it?"
+    },
+    {
+      "name": "home_offline",
+      "value": "Offline"
+    },
+    {
+      "name": "home_online",
+      "value": "Online"
+    },
+    {
+      "name": "home_scan",
+      "value": "Scan network"
+    },
+    {
+      "name": "home_scan_none",
+      "value": "No clock found on this network. Make sure this device and the clock are on the same Wi-Fi"
+    },
+    {
+      "name": "home_scan_progress_short",
+      "value": "Scanning %s/253"
+    },
+    {
+      "name": "home_scanning",
+      "value": "Scanning…"
+    },
+    {
+      "name": "home_scanning_progress",
+      "value": "Scanning local network %s/253"
+    },
+    {
+      "name": "home_searching",
+      "value": "Searching…"
+    },
+    {
+      "name": "home_settings",
+      "value": "Settings"
+    },
+    {
+      "name": "home_tagline",
+      "value": "Wi-Fi setup · Find clocks · All settings · Switch faces"
+    },
+    {
+      "name": "home_unreachable",
+      "value": "Not reachable on this network"
+    },
+    {
+      "name": "home_web",
+      "value": "Web"
+    },
+    {
+      "name": "home_web_settings_title",
+      "value": "%s · Web settings"
+    },
+    {
+      "name": "prov_ap_unreachable",
+      "value": "Joined a hotspot but can't reach the clock. Make sure it's the clock's -Clock- hotspot, turn off VPN on this device, and retry."
+    },
+    {
+      "name": "prov_current",
+      "value": "Current connection"
+    },
+    {
+      "name": "prov_go_home",
+      "value": "Find the clock on the home page"
+    },
+    {
+      "name": "prov_hotspot_desc",
+      "value": "When the clock is new or can't reach its old Wi-Fi, its screen shows a prompt and it broadcasts a hotspot named -Clock- (usually without a password)."
+    },
+    {
+      "name": "prov_hotspot_note",
+      "value": "Apps can't switch Wi-Fi by themselves, so this step is manual. If the system says the WLAN has no internet access, choose to keep using it. Come back here once connected and setup continues automatically."
+    },
+    {
+      "name": "prov_hotspot_title",
+      "value": "Join the clock's hotspot"
+    },
+    {
+      "name": "prov_load_failed",
+      "value": "Failed to load"
+    },
+    {
+      "name": "prov_load_failed_hint",
+      "value": "Failed to load. Make sure you're connected to the -Clock- hotspot"
+    },
+    {
+      "name": "prov_loading",
+      "value": "Loading…"
+    },
+    {
+      "name": "prov_no_wifi",
+      "value": "Not connected to Wi-Fi"
+    },
+    {
+      "name": "prov_on_ap",
+      "value": "Joined the clock's hotspot"
+    },
+    {
+      "name": "prov_on_ap_connecting",
+      "value": "Joined the clock's hotspot. Connecting to the clock…"
+    },
+    {
+      "name": "prov_open_wlan",
+      "value": "Join -Clock- in WLAN settings"
+    },
+    {
+      "name": "prov_open_wlan_manual",
+      "value": "Open Settings → WLAN and join -Clock- manually"
+    },
+    {
+      "name": "prov_reload",
+      "value": "Reload"
+    },
+    {
+      "name": "prov_reprompt_hint",
+      "value": "If the setup prompt appears on the clock again, the Wi-Fi password was probably wrong or a 5 GHz network was chosen. Just set it up again."
+    },
+    {
+      "name": "prov_restart",
+      "value": "Set up again"
+    },
+    {
+      "name": "prov_step1",
+      "value": "Join hotspot"
+    },
+    {
+      "name": "prov_step1_desc",
+      "value": "Join -Clock- in WLAN settings"
+    },
+    {
+      "name": "prov_step2",
+      "value": "Enter Wi-Fi"
+    },
+    {
+      "name": "prov_step2_desc",
+      "value": "Choose your home Wi-Fi on the clock page and submit"
+    },
+    {
+      "name": "prov_step3",
+      "value": "Start using"
+    },
+    {
+      "name": "prov_step3_desc",
+      "value": "Once it's online, find it on the home page"
+    },
+    {
+      "name": "prov_submitted",
+      "value": "I've submitted"
+    },
+    {
+      "name": "prov_title",
+      "value": "Set up new clock"
+    },
+    {
+      "name": "prov_wait_desc",
+      "value": "The clock connects by itself once it gets the Wi-Fi details, and shows its IP address on screen when it succeeds. This device reconnects to its previous Wi-Fi; go back to the home page to find the clock."
+    },
+    {
+      "name": "prov_wait_online",
+      "value": "Wait for the clock to come online"
+    },
+    {
+      "name": "prov_waiting_ap",
+      "value": "Waiting for the -Clock- hotspot"
+    },
+    {
+      "name": "prov_wifi_desc",
+      "value": "On the clock page below, tap “扫描 WiFi” (Scan WiFi), choose your home Wi-Fi, enter the password and submit. The clock only supports 2.4 GHz Wi-Fi, not 5 GHz."
+    },
+    {
+      "name": "prov_wifi_title",
+      "value": "Enter your home Wi-Fi"
+    },
+    {
+      "name": "web_browser_short",
+      "value": "Browser"
+    },
+    {
+      "name": "web_clock_failed",
+      "value": "Can't open the clock's web page"
+    },
+    {
+      "name": "web_clock_failed_hint",
+      "value": "Make sure this device and the clock are on the same Wi-Fi, and the clock is on and online. Some pages need newer firmware."
+    },
+    {
+      "name": "web_download_failed",
+      "value": "Download failed. Tap the top right to open it in a browser"
+    },
+    {
+      "name": "web_download_unsupported",
+      "value": "Can't download this file. Tap the top right to open it in a browser"
+    },
+    {
+      "name": "web_fail_hint",
+      "value": "Check your network and try again, or open it in a browser."
+    },
+    {
+      "name": "web_load_failed",
+      "value": "The page failed to load"
+    },
+    {
+      "name": "web_open_browser",
+      "value": "Open in browser"
+    },
+    {
+      "name": "web_save_failed",
+      "value": "Save failed. Tap the top right to open it in a browser"
+    },
+    {
+      "name": "web_saved",
+      "value": "Saved %s"
+    },
+    {
+      "name": "web_title_default",
+      "value": "Clock web page"
+    }
+  ]
+}

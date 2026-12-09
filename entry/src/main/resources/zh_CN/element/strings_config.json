@@ -1,0 +1,592 @@
+{
+  "string": [
+    {
+      "name": "cfg_24h",
+      "value": "24 小时制"
+    },
+    {
+      "name": "cfg_24h_desc",
+      "value": "关闭则使用 12 小时制"
+    },
+    {
+      "name": "cfg_adc_now",
+      "value": "当前采集值：%s"
+    },
+    {
+      "name": "cfg_adc_prompt",
+      "value": "读一下现在的光照采集值，方便设阈值"
+    },
+    {
+      "name": "cfg_applied",
+      "value": "已生效"
+    },
+    {
+      "name": "cfg_auto_change",
+      "value": "自动换表盘"
+    },
+    {
+      "name": "cfg_auto_off_done",
+      "value": "已关闭自动换表盘"
+    },
+    {
+      "name": "cfg_auto_offline",
+      "value": "连不上时钟，现在看不到也改不了，连上后再设置。"
+    },
+    {
+      "name": "cfg_auto_order",
+      "value": "顺序轮换"
+    },
+    {
+      "name": "cfg_auto_order_done",
+      "value": "已改为按顺序换表盘"
+    },
+    {
+      "name": "cfg_auto_random",
+      "value": "随机轮换"
+    },
+    {
+      "name": "cfg_auto_random_done",
+      "value": "已改为随机换表盘"
+    },
+    {
+      "name": "cfg_big_clock_color",
+      "value": "超大时钟颜色"
+    },
+    {
+      "name": "cfg_bright_auto",
+      "value": "环境光自动调节"
+    },
+    {
+      "name": "cfg_bright_fixed",
+      "value": "固定亮度"
+    },
+    {
+      "name": "cfg_bright_schedule",
+      "value": "按时间段调节"
+    },
+    {
+      "name": "cfg_bright_threshold",
+      "value": "明亮阈值"
+    },
+    {
+      "name": "cfg_bright_threshold_hint",
+      "value": "光照最强时的采集值，默认 2000，决定自动亮度的灵敏度"
+    },
+    {
+      "name": "cfg_brightness",
+      "value": "亮度"
+    },
+    {
+      "name": "cfg_brightness_hint",
+      "value": "0 最暗 · 255 最亮"
+    },
+    {
+      "name": "cfg_clear",
+      "value": "清除"
+    },
+    {
+      "name": "cfg_clear_wifi",
+      "value": "清除 WiFi"
+    },
+    {
+      "name": "cfg_clear_wifi_button",
+      "value": "清除 WiFi 并重新配网"
+    },
+    {
+      "name": "cfg_clear_wifi_msg",
+      "value": "时钟会忘掉现在的 WiFi 并重启，之后发出 -Clock- 热点，需要重新配网才能使用。"
+    },
+    {
+      "name": "cfg_color_amber",
+      "value": "琥珀"
+    },
+    {
+      "name": "cfg_color_green",
+      "value": "青绿"
+    },
+    {
+      "name": "cfg_color_order",
+      "value": "颜色通道顺序"
+    },
+    {
+      "name": "cfg_color_order_hint",
+      "value": "颜色显示不对时再改，正常请保持 RGB。"
+    },
+    {
+      "name": "cfg_color_purple",
+      "value": "紫"
+    },
+    {
+      "name": "cfg_color_sky",
+      "value": "天蓝"
+    },
+    {
+      "name": "cfg_color_warm_red",
+      "value": "暖红"
+    },
+    {
+      "name": "cfg_color_white",
+      "value": "正白"
+    },
+    {
+      "name": "cfg_corrected",
+      "value": "部分取值被时钟修正，已显示实际生效的值"
+    },
+    {
+      "name": "cfg_current_badge",
+      "value": "当前"
+    },
+    {
+      "name": "cfg_current_color",
+      "value": "当前颜色"
+    },
+    {
+      "name": "cfg_current_face",
+      "value": "当前表盘"
+    },
+    {
+      "name": "cfg_custom_entry_desc",
+      "value": "我的表盘 · 用照片制作 · 导入 .cwf 文件"
+    },
+    {
+      "name": "cfg_day_brightness",
+      "value": "日间亮度"
+    },
+    {
+      "name": "cfg_day_brightness_hint",
+      "value": "夜间时段以外的亮度，0 最暗 · 255 最亮"
+    },
+    {
+      "name": "cfg_err_interval",
+      "value": "换表盘间隔只能是每天 0 点，或 10~1440 分钟内 10 的倍数"
+    },
+    {
+      "name": "cfg_err_light_range",
+      "value": "光照阈值超出范围"
+    },
+    {
+      "name": "cfg_err_night_range",
+      "value": "夜间时段不正确"
+    },
+    {
+      "name": "cfg_err_ntp_empty",
+      "value": "NTP 服务器不能为空"
+    },
+    {
+      "name": "cfg_err_ntp_space",
+      "value": "NTP 服务器地址里不能有空格"
+    },
+    {
+      "name": "cfg_err_offset",
+      "value": "UTC 偏移格式不正确"
+    },
+    {
+      "name": "cfg_err_posix",
+      "value": "POSIX 时区字符串格式不正确"
+    },
+    {
+      "name": "cfg_faces_footer",
+      "value": "点了就直接写入时钟。预览图来自 ClockWise Plus 文档站，实际画面以时钟屏幕为准。"
+    },
+    {
+      "name": "cfg_faces_offline",
+      "value": "连不上时钟，现在只能看预览；切换表盘、勾选轮换范围要等连上之后。"
+    },
+    {
+      "name": "cfg_faces_tap_rotation",
+      "value": "点表盘勾选是否参与自动换表盘，已选 %s 个，至少保留 %s 个。"
+    },
+    {
+      "name": "cfg_faces_tap_switch",
+      "value": "点表盘立即切换。"
+    },
+    {
+      "name": "cfg_format_bad",
+      "value": "格式不正确，改对后才会写入时钟"
+    },
+    {
+      "name": "cfg_format_ok",
+      "value": "格式正确"
+    },
+    {
+      "name": "cfg_fw_version",
+      "value": "固件版本"
+    },
+    {
+      "name": "cfg_instant_hint",
+      "value": "改动会立即写入时钟：滑块松手后写入，输入框改完按回车或点别处后写入。写入后会重新读取一遍，时钟修正过的取值以读回的为准。"
+    },
+    {
+      "name": "cfg_interval",
+      "value": "更换间隔"
+    },
+    {
+      "name": "cfg_interval_12h",
+      "value": "12 小时"
+    },
+    {
+      "name": "cfg_interval_1h",
+      "value": "1 小时"
+    },
+    {
+      "name": "cfg_interval_30m",
+      "value": "30 分钟"
+    },
+    {
+      "name": "cfg_interval_3h",
+      "value": "3 小时"
+    },
+    {
+      "name": "cfg_interval_6h",
+      "value": "6 小时"
+    },
+    {
+      "name": "cfg_interval_done",
+      "value": "已改为每 %s 换一次"
+    },
+    {
+      "name": "cfg_interval_done_midnight",
+      "value": "已改为每天 0 点换一次"
+    },
+    {
+      "name": "cfg_interval_midnight",
+      "value": "每天 0 点"
+    },
+    {
+      "name": "cfg_invalid_not_written",
+      "value": "%s，改对后才会写入时钟"
+    },
+    {
+      "name": "cfg_led",
+      "value": "LED 屏幕"
+    },
+    {
+      "name": "cfg_loading",
+      "value": "正在读取时钟设置"
+    },
+    {
+      "name": "cfg_maintenance_card",
+      "value": "设备维护"
+    },
+    {
+      "name": "cfg_max_brightness",
+      "value": "最大亮度"
+    },
+    {
+      "name": "cfg_max_brightness_hint",
+      "value": "光照最强时使用的亮度，0 最暗 · 255 最亮"
+    },
+    {
+      "name": "cfg_min_enabled",
+      "value": "至少保留 %s 个表盘参与轮换"
+    },
+    {
+      "name": "cfg_minutes",
+      "value": "%s 分钟"
+    },
+    {
+      "name": "cfg_mode_ambient",
+      "value": "环境光"
+    },
+    {
+      "name": "cfg_mode_fixed",
+      "value": "固定值"
+    },
+    {
+      "name": "cfg_mode_rotation",
+      "value": "轮换范围"
+    },
+    {
+      "name": "cfg_mode_schedule",
+      "value": "按时段"
+    },
+    {
+      "name": "cfg_mode_switch",
+      "value": "切换表盘"
+    },
+    {
+      "name": "cfg_night_big",
+      "value": "超大时钟"
+    },
+    {
+      "name": "cfg_night_fixed_na",
+      "value": "固定亮度模式下不生效。"
+    },
+    {
+      "name": "cfg_night_hours",
+      "value": "夜间时段"
+    },
+    {
+      "name": "cfg_night_hours_hint",
+      "value": "点击时间修改，可以跨过 0 点"
+    },
+    {
+      "name": "cfg_night_level",
+      "value": "夜间亮度级别"
+    },
+    {
+      "name": "cfg_night_level_hint",
+      "value": "共 5 档，1 最暗"
+    },
+    {
+      "name": "cfg_night_mode",
+      "value": "夜间策略"
+    },
+    {
+      "name": "cfg_night_mode_none",
+      "value": "不处理"
+    },
+    {
+      "name": "cfg_night_none",
+      "value": "无策略"
+    },
+    {
+      "name": "cfg_night_off",
+      "value": "关闭显示"
+    },
+    {
+      "name": "cfg_night_threshold",
+      "value": "夜间阈值"
+    },
+    {
+      "name": "cfg_night_threshold_hint",
+      "value": "光敏电阻采集值低于它就进入夜间策略，默认 30。夜里进不了夜间模式就调大，白天误进就调小"
+    },
+    {
+      "name": "cfg_night_when_dark",
+      "value": "光照低于夜间阈值（当前 %s）时启用，光线恢复后退出。"
+    },
+    {
+      "name": "cfg_night_when_hours",
+      "value": "在夜间时段 %s 内启用。"
+    },
+    {
+      "name": "cfg_no_response_restarting",
+      "value": "时钟没有回应，可能已经在重启"
+    },
+    {
+      "name": "cfg_ntp",
+      "value": "对时服务器（NTP）"
+    },
+    {
+      "name": "cfg_ntp_aliyun",
+      "value": "阿里云"
+    },
+    {
+      "name": "cfg_ntp_microsoft",
+      "value": "微软"
+    },
+    {
+      "name": "cfg_ntp_pool_warning",
+      "value": "不建议用 pool.ntp.org：它偶尔会分到不可用的节点，同步失败时每 5 秒重试一次，动画会一卡一卡的。"
+    },
+    {
+      "name": "cfg_ntp_reboot",
+      "value": "对时失败自动重启"
+    },
+    {
+      "name": "cfg_ntp_reboot_desc",
+      "value": "连续 24 次同步失败（约 24 小时）后重启。临时用手机热点、没有外网时建议关闭"
+    },
+    {
+      "name": "cfg_ntp_tencent",
+      "value": "腾讯云"
+    },
+    {
+      "name": "cfg_offline_faces_hint",
+      "value": "表盘预览可以照常看，「自定义表盘」里的制作、导入、分享和「我的表盘」也都能用；切换表盘和自动换表盘要连上时钟后才能改。"
+    },
+    {
+      "name": "cfg_offline_hint",
+      "value": "请确认本机和时钟连的是同一个 WiFi。时钟重启后 IP 可能会变，可以回首页重新查找。"
+    },
+    {
+      "name": "cfg_offline_title",
+      "value": "连不上这台时钟"
+    },
+    {
+      "name": "cfg_offline_web_hint",
+      "value": "如果时钟刚更新过固件、App 暂时读不了设置，可以回首页点时钟卡片上的「网页」，用时钟自带的网页设置。"
+    },
+    {
+      "name": "cfg_order",
+      "value": "顺序"
+    },
+    {
+      "name": "cfg_orientation",
+      "value": "摆放方向"
+    },
+    {
+      "name": "cfg_phase",
+      "value": "反转相位"
+    },
+    {
+      "name": "cfg_phase_desc",
+      "value": "屏幕出现残影或错位时打开"
+    },
+    {
+      "name": "cfg_posix",
+      "value": "POSIX 时区字符串"
+    },
+    {
+      "name": "cfg_random",
+      "value": "随机"
+    },
+    {
+      "name": "cfg_read",
+      "value": "读取"
+    },
+    {
+      "name": "cfg_read_failed",
+      "value": "读取失败，请检查网络"
+    },
+    {
+      "name": "cfg_reading",
+      "value": "读取中"
+    },
+    {
+      "name": "cfg_restart",
+      "value": "重启"
+    },
+    {
+      "name": "cfg_restart_clock",
+      "value": "重启时钟"
+    },
+    {
+      "name": "cfg_restart_msg",
+      "value": "时钟会立即重启，屏幕会短暂熄灭。"
+    },
+    {
+      "name": "cfg_restarted",
+      "value": "已重启，约 10 秒后恢复"
+    },
+    {
+      "name": "cfg_rotation_hint_below",
+      "value": "参与轮换的表盘在下方「轮换范围」里勾选，现在选了 %s 个。"
+    },
+    {
+      "name": "cfg_rotation_hint_right",
+      "value": "参与轮换的表盘在右侧「轮换范围」里勾选，现在选了 %s 个。"
+    },
+    {
+      "name": "cfg_runtime_days",
+      "value": "%s 天"
+    },
+    {
+      "name": "cfg_runtime_lt_day",
+      "value": "不足 1 天"
+    },
+    {
+      "name": "cfg_runtime_months",
+      "value": "%s 个月"
+    },
+    {
+      "name": "cfg_runtime_years",
+      "value": "%s 年"
+    },
+    {
+      "name": "cfg_switch_offline",
+      "value": "连不上时钟，连上后才能切换表盘"
+    },
+    {
+      "name": "cfg_switched_to",
+      "value": "已切换到「%s」"
+    },
+    {
+      "name": "cfg_tab_faces",
+      "value": "表盘"
+    },
+    {
+      "name": "cfg_tab_maintenance",
+      "value": "维护"
+    },
+    {
+      "name": "cfg_tab_settings",
+      "value": "配置"
+    },
+    {
+      "name": "cfg_tap_to_switch",
+      "value": "点下方表盘立即切换"
+    },
+    {
+      "name": "cfg_time",
+      "value": "时间"
+    },
+    {
+      "name": "cfg_timezone",
+      "value": "时区"
+    },
+    {
+      "name": "cfg_title",
+      "value": "时钟设置"
+    },
+    {
+      "name": "cfg_to",
+      "value": "至"
+    },
+    {
+      "name": "cfg_tz_au_east",
+      "value": "澳洲东部"
+    },
+    {
+      "name": "cfg_tz_beijing",
+      "value": "北京时间 +8:00"
+    },
+    {
+      "name": "cfg_tz_cet",
+      "value": "欧洲中部"
+    },
+    {
+      "name": "cfg_tz_china_hint",
+      "value": "中国不实行夏令时，保持 +8:00 即可。"
+    },
+    {
+      "name": "cfg_tz_dst",
+      "value": "夏令时规则"
+    },
+    {
+      "name": "cfg_tz_fixed",
+      "value": "固定偏移"
+    },
+    {
+      "name": "cfg_tz_uk",
+      "value": "英国"
+    },
+    {
+      "name": "cfg_tz_us_east",
+      "value": "美国东部"
+    },
+    {
+      "name": "cfg_tz_us_west",
+      "value": "美国西部"
+    },
+    {
+      "name": "cfg_uptime",
+      "value": "运行时长"
+    },
+    {
+      "name": "cfg_view_changelog",
+      "value": "查看固件更新日志"
+    },
+    {
+      "name": "cfg_wifi_cleared",
+      "value": "已清除 WiFi，时钟将进入配网模式"
+    },
+    {
+      "name": "cfg_wifi_connected",
+      "value": "已连接 WiFi"
+    },
+    {
+      "name": "cfg_write_failed",
+      "value": "没有写入时钟，请检查网络"
+    },
+    {
+      "name": "cfg_write_failed_msg",
+      "value": "没有写入时钟：%s"
+    },
+    {
+      "name": "cfg_writing",
+      "value": "写入中…"
+    }
+  ]
+}

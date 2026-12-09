@@ -1,5 +1,6 @@
 import { T } from './UI';
-import { FaceInfo, findFace, FACE_NOTICE } from '../model/Faces';
+import { FaceInfo, findFace, faceNotice } from '../model/Faces';
+import { tr } from '../common/I18n';
 
 /**
  * 表盘封面：显示预览图；编号超出已知范围时显示编号。
@@ -37,7 +38,7 @@ export struct FaceCover {
           .fontWeight(FontWeight.Bold)
           .fontColor(T.accent)
           .fontFamily('HarmonyOS Sans Mono')
-        Text(this.face() === undefined ? '未知' : (this.face() as FaceInfo).tag)
+        Text(this.face() === undefined ? tr('common_unknown') : (this.face() as FaceInfo).tagText())
           .fontSize(10)
           .fontColor(T.dim)
       }
@@ -64,7 +65,7 @@ export struct FaceNotice {
         .textAlign(TextAlign.Center)
         .borderRadius(8)
         .backgroundColor(T.sub)
-      Text(FACE_NOTICE)
+      Text(faceNotice())
         .fontSize(11)
         .fontColor(T.sub)
         .lineHeight(16)

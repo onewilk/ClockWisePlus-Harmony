@@ -10,10 +10,14 @@ TSC="$DEVECO/sdk/default/openharmony/ets/build-tools/ets-loader/node_modules/typ
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/model" "$TMP/service"
+# 多语言取字符串依赖系统资源，测试里换成直接返回键名的桩
+mkdir -p "$TMP/common"
+printf '%s\n' 'export function tr(name: string, ...args: string[]): string { return name; }' > "$TMP/common/I18n.ts"
 cp "$ROOT/entry/src/main/ets/model/ClockConfig.ets" "$TMP/model/ClockConfig.ts"
 cp "$ROOT/entry/src/main/ets/service/ConfigDiff.ets" "$TMP/service/ConfigDiff.ts"
 # ClockService 只测纯函数 isValidHost，把 HTTP 依赖替换成空实现
-sed -e "s#import { ClockHttp, HttpResult } from './ClockHttp';#class HttpResult { code = 0; header: Record<string, string> = {}; ok() { return true; } } const ClockHttp: any = {};#" \
+sed -e "s#import { BusinessError } from '@kit.BasicServicesKit';#interface BusinessError { code: number; message: string; }#" \
+  -e "s#import { ClockHttp, HttpResult } from './ClockHttp';#class HttpResult { code = 0; header: Record<string, string> = {}; ok() { return true; } } const ClockHttp: any = {};#" \
   "$ROOT/entry/src/main/ets/service/ClockService.ets" > "$TMP/service/ClockService.ts"
 cp "$ROOT/tools/logic_test.ts" "$TMP/test.ts"
 "$NODE" "$TSC" --target es2020 --module commonjs --outDir "$TMP/out" --skipLibCheck "$TMP/test.ts"

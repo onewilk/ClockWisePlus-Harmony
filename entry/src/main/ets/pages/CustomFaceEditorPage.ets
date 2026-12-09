@@ -5,12 +5,13 @@ import { Ui } from '../common/Ui';
 import { CwfFiles } from '../common/CwfFiles';
 import { CwfPainter, PhotoCropper, PhotoSource, CropState, loadPhoto } from '../common/CwfPainter';
 import {
-  FaceDesign, TimeLayout, FONT_ORDER, FONT_NAMES, LAYOUT_OPTIONS, BACKING_OPTIONS, EFFECT_OPTIONS, NamedValue,
+  FaceDesign, TimeLayout, FONT_ORDER, fontNames, layoutOptions, backingOptions, effectOptions, NamedValue,
   SAMPLE_TIMES, BACKING_OFF, EFFECT_NONE, SIDE, renderFace, encodeFace, decodeFace, layoutTime
 } from '../model/CustomFace';
 import { CustomFaceService, SlotResult } from '../service/CustomFaceService';
 import { FaceLibrary, LibraryFace } from '../service/FaceLibrary';
 import { FaceFileParam } from '../model/Route';
+import { tr } from '../common/I18n';
 
 const FRAME_MS: number = 60;
 const MIN_ZOOM: number = 1;
@@ -157,7 +158,7 @@ struct CustomFaceEditorPage {
       });
     };
     const discard: AlertDialogButtonOptions = {
-      value: '不保存',
+      value: tr('editor_discard'),
       fontColor: T.red,
       action: () => {
         this.leaving = true;
@@ -166,11 +167,11 @@ struct CustomFaceEditorPage {
     };
     if (this.faceId.length === 0) {
       this.getUIContext().showAlertDialog({
-        title: '保存到「我的表盘」？',
-        message: '这个表盘还没有保存，不保存的话返回后不会保留。保存后会同时应用到时钟。',
+        title: tr('editor_save_new_q'),
+        message: tr('editor_save_new_msg'),
         autoCancel: true,
         buttons: [discard, {
-          value: '保存',
+          value: tr('common_save'),
           action: () => {
             leave(false);
           }
@@ -179,17 +180,17 @@ struct CustomFaceEditorPage {
       return;
     }
     this.getUIContext().showAlertDialog({
-      title: '保存改动？',
-      message: `改动还没有保存。可以覆盖「${this.faceName}」，或另存为一个新表盘；保存后会同时应用到时钟。`,
+      title: tr('editor_save_changes_q'),
+      message: tr('editor_save_changes_msg', String(this.faceName)),
       autoCancel: true,
       buttonDirection: DialogButtonDirection.VERTICAL,
       buttons: [{
-        value: '保存到当前',
+        value: tr('editor_overwrite'),
         action: () => {
           leave(false);
         }
       }, {
-        value: '另存为新表盘',
+        value: tr('editor_save_as_new'),
         action: () => {
           leave(true);
         }
@@ -204,16 +205,16 @@ struct CustomFaceEditorPage {
       return;
     }
     this.getUIContext().showAlertDialog({
-      title: '保存表盘',
-      message: `覆盖「我的表盘」里的「${this.faceName}」，还是另存为一个新表盘？保存后会同时应用到时钟。`,
+      title: tr('editor_save_title'),
+      message: tr('editor_save_choice_msg', String(this.faceName)),
       autoCancel: true,
       buttons: [{
-        value: '另存为',
+        value: tr('editor_save_as'),
         action: () => {
           this.saveAndApply(true);
         }
       }, {
-        value: '保存到当前',
+        value: tr('editor_overwrite'),
         action: () => {
           this.saveAndApply(false);
         }
@@ -224,7 +225,7 @@ struct CustomFaceEditorPage {
   private static newFaceName(): string {
     const d = new Date();
     const two = (n: number): string => n < 10 ? '0' + n : '' + n;
-    return `我的表盘 ${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`;
+    return tr('face_default_name', `${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}`);
   }
 
   /**
@@ -237,7 +238,7 @@ struct CustomFaceEditorPage {
       if (this.faceId.length > 0 && !saveAs) {
         f = FaceLibrary.put(this.faceId, bytes, this.faceName);
       } else if (this.faceId.length > 0) {
-        f = FaceLibrary.add(bytes, `${this.faceName} 副本`, false);
+        f = FaceLibrary.add(bytes, tr('editor_copy_name', String(this.faceName)), false);
       } else {
         f = FaceLibrary.add(bytes, CustomFaceEditorPage.newFaceName());
       }
@@ -246,7 +247,7 @@ struct CustomFaceEditorPage {
       this.dirty = false;
       return true;
     } catch (e) {
-      this.toast((e as Error).message.length > 0 ? (e as Error).message : '保存失败');
+      this.toast((e as Error).message.length > 0 ? (e as Error).message : tr('common_save_failed'));
       return false;
     }
   }
@@ -257,7 +258,7 @@ struct CustomFaceEditorPage {
       this.d = decoded.design;
       this.hasBackground = true;
       if (!decoded.hasAppearance) {
-        this.status = '这是旧版表盘文件，只保留了照片，时间样式已按默认设置。';
+        this.status = tr('editor_legacy_file');
       }
     } catch (e) {
       this.toast((e as Error).message);
@@ -365,7 +366,7 @@ struct CustomFaceEditorPage {
       this.status = '';
       this.tick();
     } catch (e) {
-      this.toast('无法打开这张照片，请换一张图片');
+      this.toast(tr('editor_photo_failed'));
     } finally {
       this.loadingPhoto = false;
     }
@@ -507,26 +508,26 @@ struct CustomFaceEditorPage {
     if (bytes === null || !this.saveToLibrary(bytes, saveAs)) {
       return false;
     }
-    const saved: string = `已保存为「${this.faceName}」`;
+    const saved: string = tr('editor_saved_as', String(this.faceName));
     if (this.ip.length === 0) {
       this.statusOk = true;
-      this.status = `${saved}。还没有连接时钟，连上后可以在「我的表盘」里应用。`;
-      this.toast('已保存到「我的表盘」');
+      this.status = tr('editor_saved_offline', String(saved));
+      this.toast(tr('face_saved_to_library'));
       return true;
     }
     this.applying = true;
     this.statusOk = true;
-    this.status = `${saved}，正在应用到时钟…`;
+    this.status = tr('editor_saved_applying', String(saved));
     const r: SlotResult = await CustomFaceService.apply(this.ip, bytes);
     this.applying = false;
     this.statusOk = r.ok;
     if (r.ok) {
-      this.status = r.code === 'saved_night' ? `${saved}并应用到时钟，时钟退出夜间大字模式后显示。` :
-        `${saved}，时钟已切换到这个表盘。`;
-      this.toast('已保存并应用到时钟');
+      this.status = r.code === 'saved_night' ? tr('editor_saved_night', String(saved)) :
+        tr('editor_saved_applied', String(saved));
+      this.toast(tr('editor_saved_applied_toast'));
     } else {
-      this.status = `${saved}，但没能应用到时钟：${r.message()}`;
-      this.toast('已保存，应用到时钟失败');
+      this.status = tr('editor_saved_apply_failed', String(saved), String(r.message()));
+      this.toast(tr('editor_saved_apply_failed_toast'));
     }
     return true;
   }
@@ -570,8 +571,8 @@ struct CustomFaceEditorPage {
         }
         .width('100%')
 
-        Text(this.hasPhoto ? '拖动时间可以移动位置；拖动其余区域裁剪照片，双指缩放。' :
-          (this.hasBackground ? '拖动时间可以移动位置。想换背景，点下面「更换照片」。' : '先选一张照片，时钟屏幕只有 64×64 像素。'))
+        Text(this.hasPhoto ? tr('editor_hint_photo') :
+          (this.hasBackground ? tr('editor_hint_bg') : tr('editor_hint_empty')))
           .fontSize(11)
           .fontColor(T.dim)
           .lineHeight(16)
@@ -585,14 +586,14 @@ struct CustomFaceEditorPage {
 
   @Builder
   photoCard() {
-    Card({ title: '照片' }) {
+    Card({ title: tr('editor_photo') }) {
       Column({ space: 10 }) {
-        GhostButton({ text: this.hasBackground ? '更换照片' : '选择照片', onTap: () => {
+        GhostButton({ text: this.hasBackground ? tr('editor_change_photo') : tr('editor_pick_photo'), onTap: () => {
           this.pickPhoto();
         } })
         if (this.hasPhoto) {
           Row({ space: 10 }) {
-            Text('缩放').fontSize(13).fontColor(T.sub)
+            Text(tr('editor_zoom')).fontSize(13).fontColor(T.sub)
             Slider({ value: this.zoom, min: MIN_ZOOM, max: MAX_ZOOM, step: 0.01 })
               .selectedColor(T.accent)
               .trackColor(T.bgSoft)
@@ -604,7 +605,7 @@ struct CustomFaceEditorPage {
           }
           .width('100%')
         }
-        Text('时钟分辨率只有 64×64，适合放大照片的局部做像素风，远看效果更好；也可以用 AI 工具做一张 64×64 的像素图再选进来。')
+        Text(tr('editor_photo_tip'))
           .fontSize(11)
           .fontColor(T.dim)
           .lineHeight(16)
@@ -615,23 +616,23 @@ struct CustomFaceEditorPage {
 
   @Builder
   timeCard() {
-    Card({ title: '时间' }) {
+    Card({ title: tr('cfg_time') }) {
       Column({ space: 10 }) {
-        Text('布局').fontSize(13).fontColor(T.sub)
+        Text(tr('editor_layout')).fontSize(13).fontColor(T.sub)
         Segmented({
-          options: this.names(LAYOUT_OPTIONS),
-          selected: this.optionIndex(LAYOUT_OPTIONS, this.layoutId),
+          options: this.names(layoutOptions()),
+          selected: this.optionIndex(layoutOptions(), this.layoutId),
           onSelect: (i: number) => {
             this.change((d: FaceDesign) => {
-              d.layoutId = LAYOUT_OPTIONS[i].value;
+              d.layoutId = layoutOptions()[i].value;
             });
           }
         })
-        Text('字体').fontSize(13).fontColor(T.sub)
+        Text(tr('editor_font')).fontSize(13).fontColor(T.sub)
         Flex({ wrap: FlexWrap.Wrap }) {
           ForEach(FONT_ORDER, (id: number) => {
             Chip({
-              label: FONT_NAMES[id],
+              label: fontNames()[id],
               selected: this.fontId === id,
               onTap: () => {
                 this.change((d: FaceDesign) => {
@@ -641,7 +642,7 @@ struct CustomFaceEditorPage {
             })
           }, (id: number) => `${id}`)
         }
-        Text('预览时间').fontSize(13).fontColor(T.sub)
+        Text(tr('editor_preview_time')).fontSize(13).fontColor(T.sub)
         Segmented({
           options: SAMPLE_TIMES,
           selected: this.sample,
@@ -652,8 +653,8 @@ struct CustomFaceEditorPage {
         })
         ColorRow({
           wide: this.wide,
-          title: '文字颜色',
-          defaultLabel: '默认',
+          title: tr('editor_text_color'),
+          defaultLabel: tr('common_default'),
           isDefault: this.inkDefault,
           current: this.inkValue,
           onDefault: () => {
@@ -676,22 +677,22 @@ struct CustomFaceEditorPage {
 
   @Builder
   backingCard() {
-    Card({ title: '底板' }) {
+    Card({ title: tr('editor_backing') }) {
       Column({ space: 10 }) {
         Segmented({
-          options: this.names(BACKING_OPTIONS),
-          selected: this.optionIndex(BACKING_OPTIONS, this.backingStyle),
+          options: this.names(backingOptions()),
+          selected: this.optionIndex(backingOptions(), this.backingStyle),
           onSelect: (i: number) => {
             this.change((d: FaceDesign) => {
-              d.backingStyle = BACKING_OPTIONS[i].value;
+              d.backingStyle = backingOptions()[i].value;
             });
           }
         })
         if (this.backingStyle !== BACKING_OFF) {
           ColorRow({
             wide: this.wide,
-            title: '底板颜色',
-            defaultLabel: '自动对比',
+            title: tr('editor_backing_color'),
+            defaultLabel: tr('editor_auto_contrast'),
             isDefault: this.backingAuto,
             current: this.backingValue,
             onDefault: () => {
@@ -715,10 +716,10 @@ struct CustomFaceEditorPage {
 
   @Builder
   effectCard() {
-    Card({ title: '附加动画' }) {
+    Card({ title: tr('editor_effect') }) {
       Column({ space: 10 }) {
         Flex({ wrap: FlexWrap.Wrap }) {
-          ForEach(EFFECT_OPTIONS, (o: NamedValue) => {
+          ForEach(effectOptions(), (o: NamedValue) => {
             Chip({
               label: o.name,
               selected: this.effect === o.value,
@@ -735,8 +736,8 @@ struct CustomFaceEditorPage {
         if (this.effect !== EFFECT_NONE) {
           ColorRow({
             wide: this.wide,
-            title: '动画颜色',
-            defaultLabel: '默认',
+            title: tr('editor_effect_color'),
+            defaultLabel: tr('common_default'),
             isDefault: this.effectDefault,
             current: this.effectValue,
             onDefault: () => {
@@ -752,7 +753,7 @@ struct CustomFaceEditorPage {
             }
           })
         }
-        Text('流星、水波、极光、像素爱心和自定义动画颜色需要较新的时钟固件。')
+        Text(tr('editor_effect_fw_hint'))
           .fontSize(11)
           .fontColor(T.dim)
       }
@@ -770,8 +771,8 @@ struct CustomFaceEditorPage {
           .fontColor(this.applying ? T.sub : (this.statusOk ? T.green : T.accent))
           .lineHeight(18)
       } else {
-        Text(this.ip.length === 0 ? '还没有连接时钟。点右上角「保存」会先收进「我的表盘」，连上时钟后再应用。' :
-          '点右上角「保存」，表盘会收进「我的表盘」并应用到时钟。分享在「我的表盘」里。')
+        Text(this.ip.length === 0 ? tr('editor_footer_offline') :
+          tr('editor_footer'))
           .fontSize(12)
           .fontColor(T.dim)
           .lineHeight(18)
@@ -784,10 +785,10 @@ struct CustomFaceEditorPage {
   build() {
     Column() {
       AppBar({
-        title: this.faceId.length > 0 ? '编辑表盘' : '制作表盘',
-        actionText: this.applying ? '保存中…' : '保存',
+        title: this.faceId.length > 0 ? tr('editor_title_edit') : tr('face_make'),
+        actionText: this.applying ? tr('common_saving') : tr('common_save'),
         actionEnabled: this.hasBackground && !this.loadingPhoto && !this.applying,
-        hint: this.dirty && this.hasBackground ? '未保存' : '',
+        hint: this.dirty && this.hasBackground ? tr('editor_unsaved') : '',
         onBack: () => {
           this.goBack();
         },

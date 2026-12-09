@@ -1,0 +1,30 @@
+{
+  "clis": [
+    {
+      "name": "ohos-arkTSScript",
+      "description": "执行 Skill 包内 scripts 目录下的 ArkTS 脚本，通过 functionName 指定脚本内导出的方法，args 以 JSON 字符串传入该方法的入参。用于访问「像素时钟」App 的时钟数据与控制能力。",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "skillName": {
+            "type": "string",
+            "description": "当前 Skill 名称，固定为 clockwise-plus-pixel-clock"
+          },
+          "scriptPath": {
+            "type": "string",
+            "description": "脚本相对路径，固定为 scripts/ClockSkill.ets"
+          },
+          "functionName": {
+            "type": "string",
+            "description": "脚本内要执行的方法名，如 listClocks、getClockStatus、setBrightness、setNightPolicy、listFaces、switchFace、setAutoChange"
+          },
+          "args": {
+            "type": "string",
+            "description": "方法入参的 JSON 字符串，参数名按 arg1、arg2… 顺序，没有的值传空字符串"
+          }
+        },
+        "required": ["skillName", "scriptPath", "functionName", "args"]
+      }
+    }
+  ]
+}

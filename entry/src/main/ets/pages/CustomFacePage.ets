@@ -12,6 +12,7 @@ import { ClockConfig, SetField } from '../model/ClockConfig';
 import { CUSTOM_FACE_ID, faceTitle } from '../model/Faces';
 import { DecodedFace, decodeFace, renderFace } from '../model/CustomFace';
 import { FaceFileParam } from '../model/Route';
+import { tr } from '../common/I18n';
 
 /** 「我的表盘」每个缩略图大约占的宽度（含间距），列数按卡片宽度算，至少 3 列 */
 const LIBRARY_TILE_W: number = 140;
@@ -107,7 +108,7 @@ struct CustomFacePage {
   /** 其他应用传来的文件缓存成了 incoming_时间戳.cwf 或原文件名，显示时尽量用原文件名 */
   private static incomingName(path: string): string {
     const name: string = path.substring(path.lastIndexOf('/') + 1);
-    return name.startsWith('incoming_') || name.length === 0 ? '收到的表盘文件' : name;
+    return name.startsWith('incoming_') || name.length === 0 ? tr('face_received_file') : name;
   }
 
   onPageHide(): void {
@@ -176,7 +177,7 @@ struct CustomFacePage {
       const decoded: DecodedFace = decodeFace(FaceLibrary.read(face.id));
       this.showFace(decoded, face.name, face.id);
     } catch (e) {
-      this.toast('这个表盘文件已损坏，可以删掉它');
+      this.toast(tr('face_library_damaged'));
     }
   }
 
@@ -185,7 +186,7 @@ struct CustomFacePage {
     this.importName = name;
     this.sheetFaceId = faceId;
     this.renaming = false;
-    this.importNote = decoded.hasAppearance ? '' : '旧版表盘文件，预览只显示照片；导入后以时钟显示为准。';
+    this.importNote = decoded.hasAppearance ? '' : tr('face_import_legacy');
     this.status = '';
     this.statusOk = false;
     this.started = Date.now();
@@ -205,7 +206,7 @@ struct CustomFacePage {
       if (this.sheetFaceId.length > 0) {
         FaceLibrary.touch(this.sheetFaceId);
       } else {
-        const name: string = this.importName === '收到的表盘文件' ? '收到的表盘' : FaceLibrary.nameFromFile(this.importName);
+        const name: string = this.importName === tr('face_received_file') ? tr('face_received') : FaceLibrary.nameFromFile(this.importName);
         const f: LibraryFace = FaceLibrary.add(this.imported.raw, name);
         this.sheetFaceId = f.id;
         this.importName = f.name;
@@ -213,7 +214,7 @@ struct CustomFacePage {
       this.reloadLibrary();
       return true;
     } catch (e) {
-      this.toast((e as Error).message.length > 0 ? (e as Error).message : '保存失败');
+      this.toast((e as Error).message.length > 0 ? (e as Error).message : tr('common_save_failed'));
       return false;
     }
   }
@@ -221,35 +222,35 @@ struct CustomFacePage {
   private commitRename(): void {
     const name: string = FaceLibrary.rename(this.sheetFaceId, this.nameDraft);
     if (name.length === 0) {
-      this.toast('名字不能为空');
+      this.toast(tr('face_name_empty'));
       return;
     }
     this.importName = name;
     this.renaming = false;
     this.reloadLibrary();
-    this.toast('已重命名');
+    this.toast(tr('face_renamed'));
   }
 
   private confirmDelete(): void {
     const id: string = this.sheetFaceId;
     const name: string = this.importName;
     this.getUIContext().showAlertDialog({
-      title: '删除这个表盘？',
-      message: `从「我的表盘」里删除「${name}」。只删除本机保存的文件，不影响时钟。`,
+      title: tr('face_delete_q'),
+      message: tr('face_delete_msg', String(name)),
       autoCancel: true,
       primaryButton: {
-        value: '取消',
+        value: tr('common_cancel'),
         action: () => {
         }
       },
       secondaryButton: {
-        value: '删除',
+        value: tr('common_delete'),
         fontColor: T.red,
         action: () => {
           FaceLibrary.remove(id);
           this.showSheet = false;
           this.reloadLibrary();
-          this.toast('已删除');
+          this.toast(tr('common_deleted'));
         }
       }
     });
@@ -329,7 +330,7 @@ struct CustomFacePage {
         this.showFace(decoded, name, '');
       }
     } catch (e) {
-      this.toast((e as Error).message.length > 0 ? (e as Error).message : '无法读取这个文件');
+      this.toast((e as Error).message.length > 0 ? (e as Error).message : tr('face_read_failed'));
     }
   }
 
@@ -362,7 +363,7 @@ struct CustomFacePage {
       return;
     }
     this.applying = true;
-    this.status = '正在保存到时钟…';
+    this.status = tr('face_saving_to_clock');
     // 导入的文件原样上传，不重新编码
     const r: SlotResult = await CustomFaceService.apply(this.ip, this.imported.raw);
     this.applying = false;
@@ -389,7 +390,7 @@ struct CustomFacePage {
       this.showSheet = false;
       Ui.push(this.getUIContext(), 'pages/CustomFaceEditorPage', new FaceFileParam(this.ip, path, faceId));
     } catch (e) {
-      this.toast('无法打开编辑器');
+      this.toast(tr('face_editor_failed'));
     }
   }
 
@@ -403,7 +404,7 @@ struct CustomFacePage {
       await CwfFiles.share(Ui.abilityContext(this.getUIContext()), this.imported.raw, name,
         await faceThumbnail(this.imported.design));
     } catch (e) {
-      this.toast('无法打开分享面板');
+      this.toast(tr('face_share_failed'));
     }
   }
 
@@ -411,16 +412,16 @@ struct CustomFacePage {
 
   private confirmReset(): void {
     this.getUIContext().showAlertDialog({
-      title: '恢复默认表盘？',
-      message: '会清除时钟上保存的自定义表盘，28 号表盘恢复成默认样式。',
+      title: tr('face_reset_q'),
+      message: tr('face_reset_msg'),
       autoCancel: true,
       primaryButton: {
-        value: '取消',
+        value: tr('common_cancel'),
         action: () => {
         }
       },
       secondaryButton: {
-        value: '恢复默认',
+        value: tr('face_reset'),
         fontColor: T.red,
         action: () => {
           this.reset();
@@ -452,9 +453,9 @@ struct CustomFacePage {
     try {
       await ClockService.apply(this.ip, [new SetField('clockFace', `${CUSTOM_FACE_ID}`)]);
       this.current = CUSTOM_FACE_ID;
-      this.toast('时钟已切换到自定义表盘');
+      this.toast(tr('face_switched_custom'));
     } catch (e) {
-      this.toast('切换失败，请检查网络');
+      this.toast(tr('face_switch_failed'));
     } finally {
       this.switching = false;
     }
@@ -462,20 +463,20 @@ struct CustomFacePage {
 
   private statusText(): string {
     if (this.ip.length === 0) {
-      return '还没有连接时钟';
+      return tr('face_status_no_clock');
     }
     if (this.error.length > 0) {
-      return '连不上时钟';
+      return tr('face_status_offline');
     }
     if (this.current === CUSTOM_FACE_ID) {
-      return '时钟正在显示自定义表盘';
+      return tr('face_status_showing');
     }
-    return `时钟当前显示：${faceTitle(this.current)}`;
+    return tr('face_status_current', String(faceTitle(this.current)));
   }
 
   @Builder
   statusCard() {
-    Card({ title: '28 号 Custom 表盘', subtitle: this.version.length > 0 ? `固件 v${this.version}` : '' }) {
+    Card({ title: tr('face_slot_title'), subtitle: this.version.length > 0 ? tr('common_fw_version', String(this.version)) : '' }) {
       Column({ space: 12 }) {
         Row({ space: 14 }) {
           FaceCover({ faceId: CUSTOM_FACE_ID, coverSize: 88 })
@@ -483,8 +484,8 @@ struct CustomFacePage {
             Text(this.statusText())
               .fontSize(14)
               .fontColor(this.current === CUSTOM_FACE_ID && this.connected() ? T.green : T.text)
-            Text(this.ip.length === 0 ? '可以先制作、分享表盘；应用到时钟需要先在首页连接时钟。' :
-              '制作或导入的表盘会保存到时钟的 28 号表盘，并自动切换过去。')
+            Text(this.ip.length === 0 ? tr('face_slot_desc_offline') :
+              tr('face_slot_desc'))
               .fontSize(11)
               .fontColor(T.dim)
               .lineHeight(16)
@@ -498,7 +499,7 @@ struct CustomFacePage {
         .width('100%')
 
         if (this.connected() && !this.supported()) {
-          Text(`当前固件 v${this.version} 还不支持自定义表盘，需要 v${MIN_VERSION} 或更新版本。时钟会自动更新固件。`)
+          Text(tr('face_fw_too_old_full', String(this.version), String(MIN_VERSION)))
             .fontSize(12)
             .fontColor(T.accent)
             .lineHeight(18)
@@ -506,7 +507,7 @@ struct CustomFacePage {
 
         if (this.connected()) {
           PrimaryButton({
-            text: this.current === CUSTOM_FACE_ID ? '已在显示自定义表盘' : '让时钟显示自定义表盘',
+            text: this.current === CUSTOM_FACE_ID ? tr('face_showing_custom') : tr('face_show_custom'),
             active: this.canWrite() && this.current !== CUSTOM_FACE_ID,
             loading: this.switching,
             onTap: () => {
@@ -521,10 +522,10 @@ struct CustomFacePage {
 
   @Builder
   libraryCard() {
-    Card({ title: '我的表盘', subtitle: this.faces.length > 0 ? `${this.faces.length} 个` : '' }) {
+    Card({ title: tr('face_library'), subtitle: this.faces.length > 0 ? tr('common_count', String(this.faces.length)) : '' }) {
       Column({ space: 12 }) {
         if (this.faces.length === 0) {
-          Text('应用到时钟或保存过的表盘会收在这里，可以随时再切换、编辑、分享。')
+          Text(tr('face_library_empty'))
             .fontSize(12)
             .fontColor(T.sub)
             .lineHeight(18)
@@ -569,7 +570,7 @@ struct CustomFacePage {
             .width('100%')
             .alignItems(VerticalAlign.Top)
           }, (row: LibraryFace[]) => row.map((f: LibraryFace) => `${f.id}_${f.updated}`).join('|') + `_${this.thumbRev}_${this.libraryColumns}`)
-          Text('只是本机收藏的表盘，点一个可以应用到时钟、编辑、重命名、分享或删除。')
+          Text(tr('face_library_hint'))
             .fontSize(11)
             .fontColor(T.dim)
             .lineHeight(16)
@@ -585,13 +586,13 @@ struct CustomFacePage {
 
   @Builder
   importCard() {
-    Card({ title: '导入表盘文件' }) {
+    Card({ title: tr('face_import_title') }) {
       Column({ space: 12 }) {
-        Text('选择别人分享的 .cwf 表盘文件。在文件管理、聊天软件里也可以直接用「像素时钟」打开 .cwf 文件。')
+        Text(tr('face_import_desc'))
           .fontSize(12)
           .fontColor(T.sub)
           .lineHeight(18)
-        GhostButton({ text: '选择表盘文件', onTap: () => {
+        GhostButton({ text: tr('face_import_pick'), onTap: () => {
           this.pickFile();
         } })
       }
@@ -603,13 +604,13 @@ struct CustomFacePage {
   /** 不能应用到时钟时的原因，能应用时为空 */
   private writeHint(): string {
     if (this.ip.length === 0) {
-      return '还没有连接时钟。可以先编辑或分享；应用到时钟需要先在首页连接时钟。';
+      return tr('face_sheet_no_clock');
     }
     if (this.error.length > 0) {
-      return '连不上时钟，请确认本机和时钟连的是同一个 WiFi。';
+      return tr('face_sheet_offline');
     }
     if (!this.supported()) {
-      return `当前固件 v${this.version} 还不支持自定义表盘，需要 v${MIN_VERSION} 或更新版本。`;
+      return tr('face_fw_too_old', String(this.version), String(MIN_VERSION));
     }
     return '';
   }
@@ -631,7 +632,7 @@ struct CustomFacePage {
       if (this.renaming) {
         // 改名：输入框旁边放明显的「保存 / 取消」，不只靠键盘回车
         Row({ space: 8 }) {
-          TextInput({ text: this.nameDraft, placeholder: '表盘名字' })
+          TextInput({ text: this.nameDraft, placeholder: tr('face_name_placeholder') })
             .maxLength(FaceLibrary.MAX_NAME)
             .defaultFocus(true)
             .height(40)
@@ -646,7 +647,7 @@ struct CustomFacePage {
             .onSubmit(() => {
               this.commitRename();
             })
-          Text('保存')
+          Text(tr('common_save'))
             .fontSize(14)
             .fontColor(this.nameDraft.trim().length > 0 ? T.accent : T.dim)
             .padding({ left: 8, right: 8, top: 8, bottom: 8 })
@@ -654,7 +655,7 @@ struct CustomFacePage {
             .onClick(() => {
               this.commitRename();
             })
-          Text('取消')
+          Text(tr('common_cancel'))
             .fontSize(14)
             .fontColor(T.sub)
             .padding({ left: 4, right: 4, top: 8, bottom: 8 })
@@ -673,7 +674,7 @@ struct CustomFacePage {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .flexShrink(1)
           if (this.sheetFaceId.length > 0) {
-            Text('重命名')
+            Text(tr('face_rename'))
               .fontSize(12)
               .fontColor(T.accent)
               .padding({ left: 8, right: 8, top: 4, bottom: 4 })
@@ -695,7 +696,7 @@ struct CustomFacePage {
         Text(this.writeHint()).fontSize(11).fontColor(T.dim).lineHeight(16).width('100%')
       }
       PrimaryButton({
-        text: this.applying ? '正在保存到时钟…' : '应用到时钟',
+        text: this.applying ? tr('face_saving_to_clock') : tr('face_apply'),
         active: this.canWrite() && !this.applying,
         loading: this.applying,
         onTap: () => {
@@ -704,24 +705,24 @@ struct CustomFacePage {
       })
       Row({ space: 10 }) {
         if (this.sheetFaceId.length === 0) {
-          GhostButton({ text: '保存', onTap: () => {
+          GhostButton({ text: tr('common_save'), onTap: () => {
             if (this.saveToLibrary()) {
               this.showSheet = false;
-              this.toast('已保存到「我的表盘」');
+              this.toast(tr('face_saved_to_library'));
             }
           } })
             .layoutWeight(1)
         }
-        GhostButton({ text: '编辑', onTap: () => {
+        GhostButton({ text: tr('common_edit'), onTap: () => {
           this.editImport();
         } })
           .layoutWeight(1)
-        GhostButton({ text: '分享', onTap: () => {
+        GhostButton({ text: tr('common_share'), onTap: () => {
           this.shareImport();
         } })
           .layoutWeight(1)
         if (this.sheetFaceId.length > 0) {
-          GhostButton({ text: '删除', color: T.red, onTap: () => {
+          GhostButton({ text: tr('common_delete'), color: T.red, onTap: () => {
             this.confirmDelete();
           } })
             .layoutWeight(1)
@@ -731,7 +732,7 @@ struct CustomFacePage {
       if (this.status.length > 0 && !this.applying) {
         Text(this.status).fontSize(12).fontColor(this.statusOk ? T.green : T.accent).lineHeight(18).width('100%')
       } else if (this.sheetFaceId.length === 0) {
-        Text('应用到时钟或点「保存」后，会收进「我的表盘」，以后可以随时切换。')
+        Text(tr('face_import_footer'))
           .fontSize(11)
           .fontColor(T.dim)
           .lineHeight(16)
@@ -745,13 +746,13 @@ struct CustomFacePage {
   /** 制作、导入、恢复默认，以及文件格式说明 */
   @Builder
   actionCards() {
-    Card({ title: '制作表盘' }) {
+    Card({ title: tr('face_make') }) {
       Column({ space: 10 }) {
-        Text('选一张照片裁成 64×64，设置时间的位置、字体、颜色、底板和附加动画，做好后应用到时钟，或分享给朋友。')
+        Text(tr('face_make_desc'))
           .fontSize(12)
           .fontColor(T.sub)
           .lineHeight(18)
-        GhostButton({ text: '制作新表盘', onTap: () => {
+        GhostButton({ text: tr('face_make_new'), onTap: () => {
           Ui.push(this.getUIContext(), 'pages/CustomFaceEditorPage', new FaceFileParam(this.ip, ''));
         } })
       }
@@ -762,14 +763,14 @@ struct CustomFacePage {
     this.importCard()
 
     if (this.connected()) {
-      Card({ title: '恢复默认' }) {
+      Card({ title: tr('face_reset') }) {
         Column({ space: 10 }) {
-          Text('清除时钟上保存的自定义表盘，28 号表盘恢复成默认样式。')
+          Text(tr('face_reset_desc'))
             .fontSize(12)
             .fontColor(T.sub)
             .lineHeight(18)
           GhostButton({
-            text: this.resetting ? '正在恢复…' : '恢复默认表盘',
+            text: this.resetting ? tr('face_resetting') : tr('face_reset_button'),
             color: T.red,
             onTap: () => {
               if (this.canWrite()) {
@@ -786,7 +787,7 @@ struct CustomFacePage {
       }
     }
 
-    Text('自定义表盘文件（.cwf）与时钟自带网页的表盘制作页通用，可以互相导入。')
+    Text(tr('face_cwf_compat'))
       .fontSize(10)
       .fontColor(T.dim)
       .lineHeight(15)
@@ -795,7 +796,7 @@ struct CustomFacePage {
 
   build() {
     Column() {
-      AppBar({ title: '自定义表盘', onBack: () => {
+      AppBar({ title: tr('face_custom_title'), onBack: () => {
         Ui.back(this.getUIContext());
       } })
 
@@ -869,7 +870,7 @@ struct CustomFacePage {
       height: SheetSize.FIT_CONTENT,
       // 宽屏居中弹出，窄屏从底部弹出
       preferType: this.wide ? SheetType.CENTER : SheetType.BOTTOM,
-      title: { title: this.sheetFaceId.length > 0 ? '我的表盘' : '导入表盘' },
+      title: { title: this.sheetFaceId.length > 0 ? tr('face_library') : tr('face_import_sheet') },
       backgroundColor: T.card,
       dragBar: true,
       showClose: true,

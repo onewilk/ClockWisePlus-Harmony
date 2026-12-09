@@ -1,5 +1,6 @@
 import { T } from './UI';
-import { PRESET_COLORS, NamedValue, rgbTo565, c565ToRgb, c565ToCss } from '../model/CustomFace';
+import { presetColors, NamedValue, rgbTo565, c565ToRgb, c565ToCss } from '../model/CustomFace';
+import { tr } from '../common/I18n';
 
 /**
  * 颜色选择：默认（或自动对比）+ 预设色块 + 自定义（RGB 滑块）。
@@ -8,7 +9,7 @@ import { PRESET_COLORS, NamedValue, rgbTo565, c565ToRgb, c565ToCss } from '../mo
 @Component
 export struct ColorRow {
   @Prop title: string = '';
-  @Prop defaultLabel: string = '默认';
+  @Prop defaultLabel: string = tr('common_default');
   @Prop isDefault: boolean = true;
   /** 当前生效的颜色（默认时也传实际颜色，用来显示） */
   @Prop current: number = 0xffff;
@@ -31,8 +32,8 @@ export struct ColorRow {
     if (this.isDefault) {
       return false;
     }
-    for (let i = 0; i < PRESET_COLORS.length; i++) {
-      if (rgbTo565(PRESET_COLORS[i].value) === this.current) {
+    for (let i = 0; i < presetColors().length; i++) {
+      if (rgbTo565(presetColors()[i].value) === this.current) {
         return false;
       }
     }
@@ -94,7 +95,7 @@ export struct ColorRow {
           .border({ width: 1, color: T.line })
         Column({ space: 2 }) {
           Text(this.customCss().toUpperCase()).fontSize(15).fontColor(T.text).fontFamily('HarmonyOS Sans Mono')
-          Text('时钟用 RGB565 显示，颜色会按它能显示的最接近值保存').fontSize(11).fontColor(T.dim)
+          Text(tr('color_rgb565_hint')).fontSize(11).fontColor(T.dim)
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
@@ -103,7 +104,7 @@ export struct ColorRow {
       this.channel(0)
       this.channel(1)
       this.channel(2)
-      Text('确定')
+      Text(tr('common_ok'))
         .fontSize(15)
         .fontWeight(FontWeight.Medium)
         .fontColor(T.onAccent)
@@ -145,7 +146,7 @@ export struct ColorRow {
           .onClick(() => {
             this.onDefault();
           })
-        ForEach(PRESET_COLORS, (c: NamedValue) => {
+        ForEach(presetColors(), (c: NamedValue) => {
           Stack() {
             Column()
               .width(30)
@@ -162,7 +163,7 @@ export struct ColorRow {
             this.onPick(rgbTo565(c.value));
           })
         }, (c: NamedValue) => `${c.value}`)
-        Text('自定义')
+        Text(tr('common_custom'))
           .fontSize(12)
           .fontColor(this.isCustom() ? T.onAccent : T.sub)
           .padding({ left: 12, right: 12, top: 7, bottom: 7 })

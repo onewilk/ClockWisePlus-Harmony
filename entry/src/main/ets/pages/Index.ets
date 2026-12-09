@@ -5,6 +5,7 @@ import { DeviceStore, SavedDevice } from '../service/DeviceStore';
 import { ClockService } from '../service/ClockService';
 import { IpParam, WebParam, FaceFileParam, TAB_FACES } from '../model/Route';
 import { INCOMING_CWF_KEY } from '../common/CwfFiles';
+import { tr } from '../common/I18n';
 
 /** 保存过的设备 + 在线状态 */
 class SavedRow {
@@ -23,7 +24,7 @@ class SavedRow {
     if (this.dev.name.length > 0) {
       return this.dev.name;
     }
-    return this.dev.chipId.length > 0 ? '时钟 ' + this.dev.chipId : this.dev.ip;
+    return this.dev.chipId.length > 0 ? tr('common_clock_name', this.dev.chipId) : this.dev.ip;
   }
 
   /** 第二行：标题已经是 IP 时不再重复 */
@@ -100,7 +101,7 @@ struct Index {
     }
     this.incoming = '';
     if (v === 'error') {
-      this.toast('无法读取这个表盘文件');
+      this.toast(tr('home_cwf_read_failed'));
       return;
     }
     const ip: string = this.saved.length > 0 ? this.saved[0].dev.ip : '';
@@ -109,7 +110,7 @@ struct Index {
 
   private openWeb(r: SavedRow): void {
     Ui.push(this.getUIContext(), 'pages/DeviceWebPage',
-      new WebParam(ClockService.webHome(r.dev.ip), `${r.title()} · 网页设置`));
+      new WebParam(ClockService.webHome(r.dev.ip), tr('home_web_settings_title', String(r.title()))));
   }
 
   private async loadSaved(): Promise<void> {
@@ -202,7 +203,7 @@ struct Index {
       await this.syncSavedIps(verified);
       this.devices = verified;
       if (verified.length === 0) {
-        this.message = '云端没有找到同一网络下的时钟，可以试试扫描局域网';
+        this.message = tr('home_cloud_none');
       }
     } catch (e) {
       this.message = (e as Error).message;
@@ -225,7 +226,7 @@ struct Index {
       });
       this.devices = found.slice(0);
       if (found.length === 0) {
-        this.message = '当前网段没有发现时钟，请确认本机和时钟连的是同一个 WiFi';
+        this.message = tr('home_scan_none');
       }
     } catch (e) {
       this.message = (e as Error).message;
@@ -237,11 +238,11 @@ struct Index {
   private async connectManual(): Promise<void> {
     const ip: string = this.manualIp.trim();
     if (ip.length === 0) {
-      this.toast('请输入时钟的局域网 IP');
+      this.toast(tr('home_ip_empty'));
       return;
     }
     if (!ClockService.isValidHost(ip)) {
-      this.toast('地址格式不对，例如 192.168.1.23');
+      this.toast(tr('home_ip_invalid'));
       return;
     }
     if (this.connecting) {
@@ -252,7 +253,7 @@ struct Index {
       const d: DiscoveredDevice = await DiscoveryService.probeIp(ip);
       await this.openDevice(d.localIp, d.chipId, d.version, d.ssid);
     } catch (e) {
-      this.toast('连不上这个地址，请确认 IP 正确且本机和时钟在同一 WiFi');
+      this.toast(tr('home_ip_unreachable'));
     } finally {
       this.connecting = false;
     }
@@ -286,16 +287,16 @@ struct Index {
 
   private confirmForget(r: SavedRow): void {
     this.getUIContext().showAlertDialog({
-      title: '删除这台时钟？',
-      message: `只是从本机列表里删除 ${r.title()}（${r.dev.ip}），不会改动时钟本身的设置。`,
+      title: tr('home_delete_q'),
+      message: tr('home_delete_msg', String(r.title()), String(r.dev.ip)),
       autoCancel: true,
       primaryButton: {
-        value: '取消',
+        value: tr('common_cancel'),
         action: () => {
         }
       },
       secondaryButton: {
-        value: '删除',
+        value: tr('common_delete'),
         fontColor: T.red,
         action: () => {
           this.forget(r.dev.ip);
@@ -334,15 +335,15 @@ struct Index {
 
   private statusText(): string {
     if (this.scanning) {
-      return `正在扫描局域网 ${this.scanProgress}/253`;
+      return tr('home_scanning_progress', String(this.scanProgress));
     }
     if (this.loading) {
-      return '正在通过云端查找…';
+      return tr('home_cloud_searching');
     }
     if (this.devices.length > 0) {
-      return '附近的时钟都已在「我的时钟」里';
+      return tr('home_all_saved');
     }
-    return '没有找到新的时钟';
+    return tr('home_none_new');
   }
 
   @Builder
@@ -350,13 +351,13 @@ struct Index {
     Column({ space: 10 }) {
       Row() {
         Column({ space: 6 }) {
-          Text('像素时钟')
+          Text(tr('app_title'))
             .fontSize(28)
             .fontWeight(FontWeight.Bold)
             .fontColor(T.text)
           Row({ space: 6 }) {
             Dot({ color: T.accent, dotSize: 6 })
-            Text('ClockWise Plus 时钟助手')
+            Text(tr('app_subtitle'))
               .fontSize(12)
               .fontColor(T.sub)
           }
@@ -374,7 +375,7 @@ struct Index {
       }
       .width('100%')
 
-      Text('配网 · 查找设备 · 全部设置 · 表盘切换')
+      Text(tr('home_tagline'))
         .fontSize(12)
         .fontColor(T.dim)
     }
@@ -386,10 +387,10 @@ struct Index {
   @Builder
   quickActions() {
     Row({ space: 10 }) {
-      this.quickCard('＋', '新设备配网', () => {
+      this.quickCard('＋', tr('prov_title'), () => {
         Ui.push(this.getUIContext(), 'pages/ProvisionPage');
       })
-      this.quickCard('▦', '表盘库', () => {
+      this.quickCard('▦', tr('home_faces'), () => {
         this.openFaces();
       })
     }
@@ -450,11 +451,11 @@ struct Index {
         }
         Row({ space: 6 }) {
           Dot({ color: r.status === 1 ? T.green : (r.status === 2 ? T.red : T.dim), dotSize: 6 })
-          Text(r.status === 0 ? '检测中…' : (r.status === 1 ? '在线' : '离线'))
+          Text(r.status === 0 ? tr('home_checking') : (r.status === 1 ? tr('home_online') : tr('home_offline')))
             .fontSize(11)
             .fontColor(r.status === 1 ? T.green : (r.status === 2 ? T.red : T.dim))
           if (r.version.length > 0) {
-            Text(`固件 v${r.version}`)
+            Text(tr('common_fw_version', String(r.version)))
               .fontSize(11)
               .fontColor(T.dim)
           }
@@ -464,14 +465,14 @@ struct Index {
       .layoutWeight(1)
 
       Column({ space: 8 }) {
-        Text('设置')
+        Text(tr('home_settings'))
           .fontSize(13)
           .fontColor(T.accent)
           .padding({ left: 12, right: 12, top: 6, bottom: 6 })
           .borderRadius(8)
           .backgroundColor(T.accentSoft)
         // 时钟固件更新得比 App 快时，用时钟自带的网页兜底
-        Text('网页')
+        Text(tr('home_web'))
           .fontSize(12)
           .fontColor(T.sub)
           .padding({ left: 12, right: 12, top: 5, bottom: 5 })
@@ -516,14 +517,14 @@ struct Index {
           .fontColor(T.sub)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text(d.version.length > 0 ? `固件 v${d.version}` : (d.online ? '在线' : '当前网络连不上它'))
+        Text(d.version.length > 0 ? tr('common_fw_version', String(d.version)) : (d.online ? tr('home_online') : tr('home_unreachable')))
           .fontSize(11)
           .fontColor(d.online ? T.green : T.dim)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
 
-      Text('连接')
+      Text(tr('home_connect'))
         .fontSize(13)
         .fontColor(T.accent)
         .padding({ left: 12, right: 12, top: 6, bottom: 6 })
@@ -543,7 +544,7 @@ struct Index {
   @Builder
   manualBox() {
     Row({ space: 10 }) {
-      TextInput({ placeholder: '例如 192.168.1.23', text: this.manualIp })
+      TextInput({ placeholder: tr('home_ip_placeholder'), text: this.manualIp })
         .type(InputType.URL)
         .enterKeyType(EnterKeyType.Go)
         .height(44)
@@ -562,7 +563,7 @@ struct Index {
         if (this.connecting) {
           LoadingProgress().width(16).height(16).color(T.onAccent)
         }
-        Text(this.connecting ? '连接中' : '连接')
+        Text(this.connecting ? tr('home_connecting') : tr('home_connect'))
           .fontSize(14)
           .fontColor(T.onAccent)
       }
@@ -580,7 +581,7 @@ struct Index {
   @Builder
   myClocksSection() {
     if (this.saved.length > 0) {
-      Card({ title: '我的时钟', subtitle: '「网页」打开时钟自带的设置页 · 长按删除' }) {
+      Card({ title: tr('home_my_clocks'), subtitle: tr('home_my_clocks_sub') }) {
         Column({ space: 10 }) {
           ForEach(this.saved, (r: SavedRow) => {
             this.savedCard(r)
@@ -593,7 +594,7 @@ struct Index {
 
   @Builder
   nearbySection() {
-    Card({ title: '附近的时钟', subtitle: this.loading ? '正在查找…' : (this.scanning ? '正在扫描…' : '') }) {
+    Card({ title: tr('home_nearby'), subtitle: this.loading ? tr('home_searching') : (this.scanning ? tr('home_scanning') : '') }) {
       Column({ space: 10 }) {
         if (this.nearby().length === 0) {
           Column({ space: 8 }) {
@@ -617,7 +618,7 @@ struct Index {
         }
 
         Row({ space: 10 }) {
-          Text(this.loading ? '查找中…' : '云端查找')
+          Text(this.loading ? tr('home_finding') : tr('home_cloud_search'))
             .fontSize(13)
             .fontColor(this.scanning ? T.dim : T.text)
             .layoutWeight(1)
@@ -628,7 +629,7 @@ struct Index {
             .onClick(() => {
               this.refresh();
             })
-          Text(this.scanning ? `扫描中 ${this.scanProgress}/253` : '扫描局域网')
+          Text(this.scanning ? tr('home_scan_progress_short', String(this.scanProgress)) : tr('home_scan'))
             .fontSize(13)
             .fontColor(this.loading ? T.dim : T.text)
             .layoutWeight(1)
@@ -648,9 +649,9 @@ struct Index {
 
   @Builder
   manualSection() {
-    Card({ title: '找不到？' }) {
+    Card({ title: tr('home_not_found_title') }) {
       Column({ space: 14 }) {
-        Text('云端查找靠「本机和时钟的公网出口 IP 相同」来匹配，校园网、公司网络、VPN 下可能找不到。可以扫描当前网段，或者填写时钟屏幕上开机时显示的 IP。')
+        Text(tr('home_not_found_text'))
           .fontSize(12)
           .fontColor(T.sub)
           .lineHeight(19)
@@ -663,14 +664,14 @@ struct Index {
 
   @Builder
   aboutEntry() {
-    GhostButton({ text: '使用说明与关于', onTap: () => {
+    GhostButton({ text: tr('about_title'), onTap: () => {
       Ui.push(this.getUIContext(), 'pages/AboutPage');
     } })
   }
 
   @Builder
   footerNote() {
-    Text('第三方客户端 · 设备与固件由 ClockWise Plus 项目提供')
+    Text(tr('home_footer'))
       .fontSize(10)
       .fontColor(T.dim)
       .width('100%')

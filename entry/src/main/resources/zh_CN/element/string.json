@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "ClockWise Plus 像素时钟控制端"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "控制你的像素时钟"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "像素时钟"
+    }
+  ]
+}

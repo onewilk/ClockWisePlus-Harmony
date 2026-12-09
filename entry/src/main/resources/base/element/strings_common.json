@@ -1,0 +1,220 @@
+{
+  "string": [
+    {
+      "name": "app_subtitle",
+      "value": "ClockWise Plus companion"
+    },
+    {
+      "name": "app_title",
+      "value": "Pixel Clock"
+    },
+    {
+      "name": "color_black",
+      "value": "Black"
+    },
+    {
+      "name": "color_blue",
+      "value": "Blue"
+    },
+    {
+      "name": "color_cyan",
+      "value": "Cyan"
+    },
+    {
+      "name": "color_lavender",
+      "value": "Lavender"
+    },
+    {
+      "name": "color_mint",
+      "value": "Mint"
+    },
+    {
+      "name": "color_orange",
+      "value": "Orange"
+    },
+    {
+      "name": "color_pink",
+      "value": "Pink"
+    },
+    {
+      "name": "color_red",
+      "value": "Red"
+    },
+    {
+      "name": "color_rgb565_hint",
+      "value": "The clock displays RGB565 colors, so the closest color it can show is saved"
+    },
+    {
+      "name": "color_white",
+      "value": "White"
+    },
+    {
+      "name": "color_yellow",
+      "value": "Yellow"
+    },
+    {
+      "name": "common_back",
+      "value": "Back"
+    },
+    {
+      "name": "common_browser_failed",
+      "value": "Couldn't open the browser"
+    },
+    {
+      "name": "common_cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "common_clock_name",
+      "value": "Clock %s"
+    },
+    {
+      "name": "common_count",
+      "value": "%s"
+    },
+    {
+      "name": "common_custom",
+      "value": "Custom"
+    },
+    {
+      "name": "common_default",
+      "value": "Default"
+    },
+    {
+      "name": "common_delete",
+      "value": "Delete"
+    },
+    {
+      "name": "common_deleted",
+      "value": "Deleted"
+    },
+    {
+      "name": "common_edit",
+      "value": "Edit"
+    },
+    {
+      "name": "common_fw_changelog",
+      "value": "Firmware changelog"
+    },
+    {
+      "name": "common_fw_version",
+      "value": "Firmware v%s"
+    },
+    {
+      "name": "common_no_app_for_link",
+      "value": "No app can open this link"
+    },
+    {
+      "name": "common_off",
+      "value": "Off"
+    },
+    {
+      "name": "common_ok",
+      "value": "OK"
+    },
+    {
+      "name": "common_retry",
+      "value": "Retry"
+    },
+    {
+      "name": "common_save",
+      "value": "Save"
+    },
+    {
+      "name": "common_save_failed",
+      "value": "Save failed"
+    },
+    {
+      "name": "common_saving",
+      "value": "Saving…"
+    },
+    {
+      "name": "common_share",
+      "value": "Share"
+    },
+    {
+      "name": "common_unknown",
+      "value": "Unknown"
+    },
+    {
+      "name": "err_bad_config",
+      "value": "Unexpected data from the device: no firmware version found"
+    },
+    {
+      "name": "err_cloud_bad_data",
+      "value": "Cloud search returned data the app doesn't understand"
+    },
+    {
+      "name": "err_cloud_failed",
+      "value": "Cloud search failed. Check your network connection"
+    },
+    {
+      "name": "err_cloud_unavailable",
+      "value": "Cloud search is unavailable right now (HTTP %s)"
+    },
+    {
+      "name": "err_erase",
+      "value": "Couldn't clear Wi-Fi (HTTP %s)"
+    },
+    {
+      "name": "err_face_bad_size",
+      "value": "Not a valid clock face file (wrong size)"
+    },
+    {
+      "name": "err_face_corrupt",
+      "value": "The clock face file is damaged (checksum mismatch)"
+    },
+    {
+      "name": "err_face_invalid",
+      "value": "Not a valid clock face file"
+    },
+    {
+      "name": "err_file_too_large",
+      "value": "The file is too large to be a clock face file"
+    },
+    {
+      "name": "err_host_not_found",
+      "value": "Address not found"
+    },
+    {
+      "name": "err_network",
+      "value": "Network error"
+    },
+    {
+      "name": "err_network_code",
+      "value": "Network error (%s)"
+    },
+    {
+      "name": "err_no_local_ip",
+      "value": "Couldn't get this device's local IP. Connect to Wi-Fi first"
+    },
+    {
+      "name": "err_read_adc",
+      "value": "Couldn't read the light sensor (HTTP %s)"
+    },
+    {
+      "name": "err_read_config",
+      "value": "Couldn't read settings (HTTP %s)"
+    },
+    {
+      "name": "err_refused",
+      "value": "Can't reach this address. The clock may be off or its IP may have changed"
+    },
+    {
+      "name": "err_restart",
+      "value": "Restart failed (HTTP %s)"
+    },
+    {
+      "name": "err_save_http",
+      "value": "Save failed (HTTP %s)"
+    },
+    {
+      "name": "err_store_not_ready",
+      "value": "Local storage isn't ready"
+    },
+    {
+      "name": "err_timeout",
+      "value": "The clock didn't respond (timed out)"
+    }
+  ]
+}

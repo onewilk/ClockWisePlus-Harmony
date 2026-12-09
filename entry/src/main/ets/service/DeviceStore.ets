@@ -1,5 +1,6 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
+import { tr } from '../common/I18n';
 
 export class SavedDevice {
   ip: string = '';
@@ -28,7 +29,7 @@ export class DeviceStore {
       await DeviceStore.init(ctx);
     }
     if (DeviceStore.pref === null) {
-      throw new Error('本地存储未初始化');
+      throw new Error(tr('err_store_not_ready'));
     }
     return DeviceStore.pref;
   }

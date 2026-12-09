@@ -1,3 +1,5 @@
+import { tr } from '../common/I18n';
+
 /**
  * 自定义表盘文件（.cwf）：编解码、照片量化、时间排版与动画渲染。
  *
@@ -55,25 +57,35 @@ export class NamedValue {
   }
 }
 
-export const LAYOUT_OPTIONS: NamedValue[] = [new NamedValue('一行', LAYOUT_ONE_ROW), new NamedValue('两行', LAYOUT_TWO_ROWS)];
-export const BACKING_OPTIONS: NamedValue[] = [
-  new NamedValue('大底板', BACKING_LARGE), new NamedValue('小底板', BACKING_SMALL), new NamedValue('关闭', BACKING_OFF)
-];
-export const EFFECT_OPTIONS: NamedValue[] = [
-  new NamedValue('无', EFFECT_NONE), new NamedValue('星光', EFFECT_STARS), new NamedValue('飘雪', EFFECT_SNOW),
-  new NamedValue('边缘流光', EFFECT_BORDER), new NamedValue('流星', EFFECT_METEOR), new NamedValue('水波', EFFECT_RIPPLE),
-  new NamedValue('极光', EFFECT_AURORA), new NamedValue('像素爱心', EFFECT_HEART)
-];
+export function layoutOptions(): NamedValue[] {
+  return [new NamedValue(tr('face_layout_one'), LAYOUT_ONE_ROW), new NamedValue(tr('face_layout_two'), LAYOUT_TWO_ROWS)];
+}
+export function backingOptions(): NamedValue[] {
+  return [
+    new NamedValue(tr('face_backing_large'), BACKING_LARGE), new NamedValue(tr('face_backing_small'), BACKING_SMALL), new NamedValue(tr('common_off'), BACKING_OFF)
+  ];
+}
+export function effectOptions(): NamedValue[] {
+  return [
+    new NamedValue(tr('face_effect_none'), EFFECT_NONE), new NamedValue(tr('face_effect_stars'), EFFECT_STARS), new NamedValue(tr('face_effect_snow'), EFFECT_SNOW),
+    new NamedValue(tr('face_effect_border'), EFFECT_BORDER), new NamedValue(tr('face_effect_meteor'), EFFECT_METEOR), new NamedValue(tr('face_effect_ripple'), EFFECT_RIPPLE),
+    new NamedValue(tr('face_effect_aurora'), EFFECT_AURORA), new NamedValue(tr('face_effect_heart'), EFFECT_HEART)
+  ];
+}
 /** 字体名，下标即固件字体编号 */
-export const FONT_NAMES: string[] = ['Picopixel 像素', 'FreeSans 粗体', 'Atari 街机', '像素 8 pt', '像素 7 pt',
-  '变形金刚数字', 'FreeSans 粗斜体', '经典点阵'];
+export function fontNames(): string[] {
+  return [tr('face_font_picopixel'), tr('face_font_freesans_bold'), tr('face_font_atari'), tr('face_font_pixel8'), tr('face_font_pixel7'),
+    tr('face_font_transformer'), tr('face_font_freesans_bold_italic'), tr('face_font_classic')];
+}
 /** 预设颜色（与时钟编辑器一致） */
-export const PRESET_COLORS: NamedValue[] = [
-  new NamedValue('白色', 0xffffff), new NamedValue('黑色', 0x000000), new NamedValue('黄色', 0xffde59),
-  new NamedValue('橙色', 0xff893b), new NamedValue('红色', 0xff5768), new NamedValue('粉色', 0xff86d2),
-  new NamedValue('薄荷绿', 0x59e6a2), new NamedValue('青色', 0x4de8ff), new NamedValue('蓝色', 0x6491ff),
-  new NamedValue('淡紫色', 0xb595ff)
-];
+export function presetColors(): NamedValue[] {
+  return [
+    new NamedValue(tr('color_white'), 0xffffff), new NamedValue(tr('color_black'), 0x000000), new NamedValue(tr('color_yellow'), 0xffde59),
+    new NamedValue(tr('color_orange'), 0xff893b), new NamedValue(tr('color_red'), 0xff5768), new NamedValue(tr('color_pink'), 0xff86d2),
+    new NamedValue(tr('color_mint'), 0x59e6a2), new NamedValue(tr('color_cyan'), 0x4de8ff), new NamedValue(tr('color_blue'), 0x6491ff),
+    new NamedValue(tr('color_lavender'), 0xb595ff)
+  ];
+}
 
 export class Glyph {
   w: number;
@@ -258,7 +270,7 @@ const FONT_METRICS: FontMetrics[] = GLYPHS.map((table: Array<Glyph | null>) => {
 });
 
 /** 字体选项的顺序：按字高、字宽从小到大（与时钟编辑器一致），第一个是默认字体 */
-export const FONT_ORDER: number[] = FONT_NAMES.map((n: string, i: number) => i).sort((a: number, b: number) =>
+export const FONT_ORDER: number[] = FONT_METRICS.map((m: FontMetrics, i: number) => i).sort((a: number, b: number) =>
   FONT_METRICS[a].height - FONT_METRICS[b].height || FONT_METRICS[a].digitWidth - FONT_METRICS[b].digitWidth);
 
 // ---- 颜色 ----
@@ -396,15 +408,15 @@ export class DecodedFace {
 /** 解析 .cwf；不合法时抛出给用户看的原因 */
 export function decodeFace(raw: Uint8Array): DecodedFace {
   if (PACKAGE_SIZES.indexOf(raw.length) < 0) {
-    throw new Error('不是有效的表盘文件（大小不对）');
+    throw new Error(tr('err_face_bad_size'));
   }
   if (raw[0] !== 67 || raw[1] !== 87 || raw[2] !== 70) {
-    throw new Error('不是有效的表盘文件');
+    throw new Error(tr('err_face_invalid'));
   }
   const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const at: number = raw.length - 4;
   if (view.getUint32(at, true) !== crc32(raw, at)) {
-    throw new Error('表盘文件已损坏（校验不通过）');
+    throw new Error(tr('err_face_corrupt'));
   }
   const out = new DecodedFace();
   out.raw = raw;

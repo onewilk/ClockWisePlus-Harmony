@@ -2,6 +2,7 @@ import { http } from '@kit.NetworkKit';
 import { wifiManager } from '@kit.ConnectivityKit';
 import { ClockHttp } from './ClockHttp';
 import { ClockService } from './ClockService';
+import { tr } from '../common/I18n';
 
 export class DiscoveredDevice {
   chipId: string = '';
@@ -15,7 +16,7 @@ export class DiscoveredDevice {
   /** 名称：优先 chipId，方便区分多台设备 */
   label(): string {
     if (this.chipId.length > 0) {
-      return '时钟 ' + this.chipId;
+      return tr('common_clock_name', this.chipId);
     }
     return this.localIp;
   }
@@ -44,12 +45,12 @@ export class DiscoveryService {
       code = resp.responseCode;
       text = typeof resp.result === 'string' ? resp.result as string : '';
     } catch (e) {
-      throw new Error('云端查找失败，请检查网络连接');
+      throw new Error(tr('err_cloud_failed'));
     } finally {
       req.destroy();
     }
     if (code !== 200) {
-      throw new Error(`云端查找服务暂时不可用（HTTP ${code}）`);
+      throw new Error(tr('err_cloud_unavailable', String(code)));
     }
 
     const list: DiscoveredDevice[] = [];
@@ -60,7 +61,7 @@ export class DiscoveryService {
     try {
       arr = JSON.parse(text) as Array<Record<string, string>>;
     } catch (e) {
-      throw new Error('云端查找服务返回的数据无法识别');
+      throw new Error(tr('err_cloud_bad_data'));
     }
     if (!Array.isArray(arr)) {
       return list;
@@ -136,7 +137,7 @@ export class DiscoveryService {
   static async scanSubnet(onProgress: (done: number, found: DiscoveredDevice[]) => void): Promise<DiscoveredDevice[]> {
     const localIp: string = DiscoveryService.currentLocalIp();
     if (localIp.length === 0) {
-      throw new Error('没有获取到本机的局域网地址，请先连接 WiFi');
+      throw new Error(tr('err_no_local_ip'));
     }
     const segs: string[] = localIp.split('.');
     const prefix: string = `${segs[0]}.${segs[1]}.${segs[2]}.`;

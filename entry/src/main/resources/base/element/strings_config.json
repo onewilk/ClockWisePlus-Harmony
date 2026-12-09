@@ -1,0 +1,592 @@
+{
+  "string": [
+    {
+      "name": "cfg_24h",
+      "value": "24-hour time"
+    },
+    {
+      "name": "cfg_24h_desc",
+      "value": "Off uses 12-hour time"
+    },
+    {
+      "name": "cfg_adc_now",
+      "value": "Current reading: %s"
+    },
+    {
+      "name": "cfg_adc_prompt",
+      "value": "Read the current light level to help set the thresholds"
+    },
+    {
+      "name": "cfg_applied",
+      "value": "Applied"
+    },
+    {
+      "name": "cfg_auto_change",
+      "value": "Auto change"
+    },
+    {
+      "name": "cfg_auto_off_done",
+      "value": "Auto change turned off"
+    },
+    {
+      "name": "cfg_auto_offline",
+      "value": "Can't reach the clock, so this can't be viewed or changed now. Set it up once connected."
+    },
+    {
+      "name": "cfg_auto_order",
+      "value": "In order"
+    },
+    {
+      "name": "cfg_auto_order_done",
+      "value": "Faces now change in order"
+    },
+    {
+      "name": "cfg_auto_random",
+      "value": "Random"
+    },
+    {
+      "name": "cfg_auto_random_done",
+      "value": "Faces now change randomly"
+    },
+    {
+      "name": "cfg_big_clock_color",
+      "value": "Big clock color"
+    },
+    {
+      "name": "cfg_bright_auto",
+      "value": "Auto (ambient light)"
+    },
+    {
+      "name": "cfg_bright_fixed",
+      "value": "Fixed brightness"
+    },
+    {
+      "name": "cfg_bright_schedule",
+      "value": "By schedule"
+    },
+    {
+      "name": "cfg_bright_threshold",
+      "value": "Bright threshold"
+    },
+    {
+      "name": "cfg_bright_threshold_hint",
+      "value": "Sensor reading in the strongest light. Default 2000. Sets how sensitive auto brightness is"
+    },
+    {
+      "name": "cfg_brightness",
+      "value": "Brightness"
+    },
+    {
+      "name": "cfg_brightness_hint",
+      "value": "0 darkest · 255 brightest"
+    },
+    {
+      "name": "cfg_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "cfg_clear_wifi",
+      "value": "Clear Wi-Fi"
+    },
+    {
+      "name": "cfg_clear_wifi_button",
+      "value": "Clear Wi-Fi and set up again"
+    },
+    {
+      "name": "cfg_clear_wifi_msg",
+      "value": "The clock will forget its Wi-Fi and restart, then broadcast the -Clock- hotspot. You'll need to set it up again to use it."
+    },
+    {
+      "name": "cfg_color_amber",
+      "value": "Amber"
+    },
+    {
+      "name": "cfg_color_green",
+      "value": "Green"
+    },
+    {
+      "name": "cfg_color_order",
+      "value": "Color channel order"
+    },
+    {
+      "name": "cfg_color_order_hint",
+      "value": "Only change this if colors look wrong. Normally keep RGB."
+    },
+    {
+      "name": "cfg_color_purple",
+      "value": "Purple"
+    },
+    {
+      "name": "cfg_color_sky",
+      "value": "Sky blue"
+    },
+    {
+      "name": "cfg_color_warm_red",
+      "value": "Warm red"
+    },
+    {
+      "name": "cfg_color_white",
+      "value": "White"
+    },
+    {
+      "name": "cfg_corrected",
+      "value": "The clock adjusted some values. Showing what's in effect"
+    },
+    {
+      "name": "cfg_current_badge",
+      "value": "Current"
+    },
+    {
+      "name": "cfg_current_color",
+      "value": "Current color"
+    },
+    {
+      "name": "cfg_current_face",
+      "value": "Current face"
+    },
+    {
+      "name": "cfg_custom_entry_desc",
+      "value": "My Faces · Make from a photo · Import .cwf files"
+    },
+    {
+      "name": "cfg_day_brightness",
+      "value": "Daytime brightness"
+    },
+    {
+      "name": "cfg_day_brightness_hint",
+      "value": "Brightness outside night hours. 0 darkest · 255 brightest"
+    },
+    {
+      "name": "cfg_err_interval",
+      "value": "The interval must be daily at midnight, or a multiple of 10 between 10 and 1440 minutes"
+    },
+    {
+      "name": "cfg_err_light_range",
+      "value": "Light threshold out of range"
+    },
+    {
+      "name": "cfg_err_night_range",
+      "value": "Invalid night hours"
+    },
+    {
+      "name": "cfg_err_ntp_empty",
+      "value": "NTP server can't be empty"
+    },
+    {
+      "name": "cfg_err_ntp_space",
+      "value": "NTP server address can't contain spaces"
+    },
+    {
+      "name": "cfg_err_offset",
+      "value": "Invalid UTC offset"
+    },
+    {
+      "name": "cfg_err_posix",
+      "value": "Invalid POSIX time zone string"
+    },
+    {
+      "name": "cfg_faces_footer",
+      "value": "Tapping a face writes to the clock right away. Previews come from the ClockWise Plus documentation; the clock's screen shows the real look."
+    },
+    {
+      "name": "cfg_faces_offline",
+      "value": "Can't reach the clock, so only previews are available. Switching faces and choosing the rotation need a connection."
+    },
+    {
+      "name": "cfg_faces_tap_rotation",
+      "value": "Tap faces to include them in auto change. %s selected; keep at least %s."
+    },
+    {
+      "name": "cfg_faces_tap_switch",
+      "value": "Tap a face to switch now."
+    },
+    {
+      "name": "cfg_format_bad",
+      "value": "Invalid format. It will be written to the clock once fixed"
+    },
+    {
+      "name": "cfg_format_ok",
+      "value": "Valid format"
+    },
+    {
+      "name": "cfg_fw_version",
+      "value": "Firmware version"
+    },
+    {
+      "name": "cfg_instant_hint",
+      "value": "Changes are written to the clock right away: when you release a slider, or press Enter or tap elsewhere after typing. Settings are read back afterwards, and any value the clock adjusted is shown as read back."
+    },
+    {
+      "name": "cfg_interval",
+      "value": "Interval"
+    },
+    {
+      "name": "cfg_interval_12h",
+      "value": "12 hours"
+    },
+    {
+      "name": "cfg_interval_1h",
+      "value": "1 hour"
+    },
+    {
+      "name": "cfg_interval_30m",
+      "value": "30 min"
+    },
+    {
+      "name": "cfg_interval_3h",
+      "value": "3 hours"
+    },
+    {
+      "name": "cfg_interval_6h",
+      "value": "6 hours"
+    },
+    {
+      "name": "cfg_interval_done",
+      "value": "Faces now change every %s"
+    },
+    {
+      "name": "cfg_interval_done_midnight",
+      "value": "Faces now change daily at midnight"
+    },
+    {
+      "name": "cfg_interval_midnight",
+      "value": "Daily at midnight"
+    },
+    {
+      "name": "cfg_invalid_not_written",
+      "value": "%s. It will be written to the clock once fixed"
+    },
+    {
+      "name": "cfg_led",
+      "value": "LED screen"
+    },
+    {
+      "name": "cfg_loading",
+      "value": "Reading clock settings"
+    },
+    {
+      "name": "cfg_maintenance_card",
+      "value": "Device maintenance"
+    },
+    {
+      "name": "cfg_max_brightness",
+      "value": "Max brightness"
+    },
+    {
+      "name": "cfg_max_brightness_hint",
+      "value": "Brightness in the strongest light. 0 darkest · 255 brightest"
+    },
+    {
+      "name": "cfg_min_enabled",
+      "value": "Keep at least %s faces in rotation"
+    },
+    {
+      "name": "cfg_minutes",
+      "value": "%s min"
+    },
+    {
+      "name": "cfg_mode_ambient",
+      "value": "Ambient"
+    },
+    {
+      "name": "cfg_mode_fixed",
+      "value": "Fixed"
+    },
+    {
+      "name": "cfg_mode_rotation",
+      "value": "Rotation"
+    },
+    {
+      "name": "cfg_mode_schedule",
+      "value": "Schedule"
+    },
+    {
+      "name": "cfg_mode_switch",
+      "value": "Switch face"
+    },
+    {
+      "name": "cfg_night_big",
+      "value": "Big clock"
+    },
+    {
+      "name": "cfg_night_fixed_na",
+      "value": "Not used with fixed brightness."
+    },
+    {
+      "name": "cfg_night_hours",
+      "value": "Night hours"
+    },
+    {
+      "name": "cfg_night_hours_hint",
+      "value": "Tap a time to change it. The range can cross midnight"
+    },
+    {
+      "name": "cfg_night_level",
+      "value": "Night brightness level"
+    },
+    {
+      "name": "cfg_night_level_hint",
+      "value": "5 levels, 1 is the darkest"
+    },
+    {
+      "name": "cfg_night_mode",
+      "value": "Night mode"
+    },
+    {
+      "name": "cfg_night_mode_none",
+      "value": "None"
+    },
+    {
+      "name": "cfg_night_none",
+      "value": "None"
+    },
+    {
+      "name": "cfg_night_off",
+      "value": "Screen off"
+    },
+    {
+      "name": "cfg_night_threshold",
+      "value": "Night threshold"
+    },
+    {
+      "name": "cfg_night_threshold_hint",
+      "value": "Night mode starts when the light sensor reading drops below this. Default 30. Raise it if night mode never starts; lower it if it starts during the day"
+    },
+    {
+      "name": "cfg_night_when_dark",
+      "value": "Starts when the light falls below the night threshold (now %s) and ends when it gets brighter."
+    },
+    {
+      "name": "cfg_night_when_hours",
+      "value": "Active during night hours %s."
+    },
+    {
+      "name": "cfg_no_response_restarting",
+      "value": "No response from the clock. It may already be restarting"
+    },
+    {
+      "name": "cfg_ntp",
+      "value": "Time server (NTP)"
+    },
+    {
+      "name": "cfg_ntp_aliyun",
+      "value": "Aliyun"
+    },
+    {
+      "name": "cfg_ntp_microsoft",
+      "value": "Microsoft"
+    },
+    {
+      "name": "cfg_ntp_pool_warning",
+      "value": "pool.ntp.org is not recommended: it sometimes hands out unreachable servers, and the clock then retries every 5 seconds, which makes animations stutter."
+    },
+    {
+      "name": "cfg_ntp_reboot",
+      "value": "Restart when time sync fails"
+    },
+    {
+      "name": "cfg_ntp_reboot_desc",
+      "value": "Restarts after 24 failed syncs in a row (about 24 hours). Turn off when using a phone hotspot without internet"
+    },
+    {
+      "name": "cfg_ntp_tencent",
+      "value": "Tencent Cloud"
+    },
+    {
+      "name": "cfg_offline_faces_hint",
+      "value": "Face previews still work, and so do making, importing and sharing in “Custom face” and “My Faces”. Switching faces and auto change need a connection to the clock."
+    },
+    {
+      "name": "cfg_offline_hint",
+      "value": "Make sure this device and the clock are on the same Wi-Fi. The clock's IP may change after it restarts; go back to the home page to search again."
+    },
+    {
+      "name": "cfg_offline_title",
+      "value": "Can't reach this clock"
+    },
+    {
+      "name": "cfg_offline_web_hint",
+      "value": "If the clock just updated its firmware and the app can't read its settings yet, go back to the home page and tap “Web” on the clock card to use the clock's own web settings."
+    },
+    {
+      "name": "cfg_order",
+      "value": "In order"
+    },
+    {
+      "name": "cfg_orientation",
+      "value": "Orientation"
+    },
+    {
+      "name": "cfg_phase",
+      "value": "Invert clock phase"
+    },
+    {
+      "name": "cfg_phase_desc",
+      "value": "Turn on if the screen shows ghosting or shifted pixels"
+    },
+    {
+      "name": "cfg_posix",
+      "value": "POSIX time zone string"
+    },
+    {
+      "name": "cfg_random",
+      "value": "Random"
+    },
+    {
+      "name": "cfg_read",
+      "value": "Read"
+    },
+    {
+      "name": "cfg_read_failed",
+      "value": "Read failed. Check your network"
+    },
+    {
+      "name": "cfg_reading",
+      "value": "Reading"
+    },
+    {
+      "name": "cfg_restart",
+      "value": "Restart"
+    },
+    {
+      "name": "cfg_restart_clock",
+      "value": "Restart clock"
+    },
+    {
+      "name": "cfg_restart_msg",
+      "value": "The clock will restart now, and its screen will go dark briefly."
+    },
+    {
+      "name": "cfg_restarted",
+      "value": "Restarting. Back in about 10 seconds"
+    },
+    {
+      "name": "cfg_rotation_hint_below",
+      "value": "Choose the faces to rotate under “Rotation” below. %s selected."
+    },
+    {
+      "name": "cfg_rotation_hint_right",
+      "value": "Choose the faces to rotate under “Rotation” on the right. %s selected."
+    },
+    {
+      "name": "cfg_runtime_days",
+      "value": "%s d"
+    },
+    {
+      "name": "cfg_runtime_lt_day",
+      "value": "Less than 1 day"
+    },
+    {
+      "name": "cfg_runtime_months",
+      "value": "%s mo"
+    },
+    {
+      "name": "cfg_runtime_years",
+      "value": "%s yr"
+    },
+    {
+      "name": "cfg_switch_offline",
+      "value": "Can't reach the clock. Connect first to switch faces"
+    },
+    {
+      "name": "cfg_switched_to",
+      "value": "Switched to “%s”"
+    },
+    {
+      "name": "cfg_tab_faces",
+      "value": "Faces"
+    },
+    {
+      "name": "cfg_tab_maintenance",
+      "value": "Maintenance"
+    },
+    {
+      "name": "cfg_tab_settings",
+      "value": "Settings"
+    },
+    {
+      "name": "cfg_tap_to_switch",
+      "value": "Tap a face below to switch now"
+    },
+    {
+      "name": "cfg_time",
+      "value": "Time"
+    },
+    {
+      "name": "cfg_timezone",
+      "value": "Time zone"
+    },
+    {
+      "name": "cfg_title",
+      "value": "Clock settings"
+    },
+    {
+      "name": "cfg_to",
+      "value": "to"
+    },
+    {
+      "name": "cfg_tz_au_east",
+      "value": "Australia Eastern"
+    },
+    {
+      "name": "cfg_tz_beijing",
+      "value": "China Standard Time +8:00"
+    },
+    {
+      "name": "cfg_tz_cet",
+      "value": "Central Europe"
+    },
+    {
+      "name": "cfg_tz_china_hint",
+      "value": "China has no daylight saving time, so keep +8:00 there."
+    },
+    {
+      "name": "cfg_tz_dst",
+      "value": "Daylight saving rule"
+    },
+    {
+      "name": "cfg_tz_fixed",
+      "value": "Fixed offset"
+    },
+    {
+      "name": "cfg_tz_uk",
+      "value": "UK"
+    },
+    {
+      "name": "cfg_tz_us_east",
+      "value": "US Eastern"
+    },
+    {
+      "name": "cfg_tz_us_west",
+      "value": "US Pacific"
+    },
+    {
+      "name": "cfg_uptime",
+      "value": "Running time"
+    },
+    {
+      "name": "cfg_view_changelog",
+      "value": "View firmware changelog"
+    },
+    {
+      "name": "cfg_wifi_cleared",
+      "value": "Wi-Fi cleared. The clock will enter setup mode"
+    },
+    {
+      "name": "cfg_wifi_connected",
+      "value": "Wi-Fi"
+    },
+    {
+      "name": "cfg_write_failed",
+      "value": "Not written to the clock. Check your network"
+    },
+    {
+      "name": "cfg_write_failed_msg",
+      "value": "Not written to the clock: %s"
+    },
+    {
+      "name": "cfg_writing",
+      "value": "Saving…"
+    }
+  ]
+}

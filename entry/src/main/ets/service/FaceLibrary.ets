@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { toArrayBuffer } from '../model/CustomFace';
+import { tr } from '../common/I18n';
 
 /** 「我的表盘」里的一项 */
 export class LibraryFace {
@@ -158,11 +159,11 @@ export class FaceLibrary {
     }
     const list: LibraryFace[] = FaceLibrary.list();
     if (list.length >= MAX_FACES) {
-      throw new Error(`「我的表盘」最多保存 ${MAX_FACES} 个，请先删除一些`);
+      throw new Error(tr('face_library_full', String(MAX_FACES)));
     }
     const f = new LibraryFace();
     f.id = FaceLibrary.newId();
-    f.name = name.length > 0 ? name : '未命名表盘';
+    f.name = name.length > 0 ? name : tr('face_untitled');
     f.updated = Date.now();
     FaceLibrary.writeFace(f.id, bytes);
     list.push(f);
@@ -229,12 +230,12 @@ export class FaceLibrary {
   /** 导入文件名转成表盘名：去掉 .cwf 后缀 */
   static nameFromFile(fileName: string): string {
     const n: string = fileName.toLowerCase().endsWith('.cwf') ? fileName.substring(0, fileName.length - 4) : fileName;
-    return n.trim().length > 0 ? n.trim() : '收到的表盘';
+    return n.trim().length > 0 ? n.trim() : tr('face_received');
   }
 
   /** 分享时用的文件名 */
   static fileName(name: string): string {
     const safe: string = name.replace(/[\\/:*?"<>|]/g, '_').trim();
-    return (safe.length > 0 ? safe : '像素时钟表盘') + '.cwf';
+    return (safe.length > 0 ? safe : tr('face_share_filename')) + '.cwf';
   }
 }

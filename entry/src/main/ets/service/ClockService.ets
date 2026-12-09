@@ -1,6 +1,7 @@
 import { BusinessError } from '@kit.BasicServicesKit';
 import { ClockHttp, HttpResult } from './ClockHttp';
 import { ClockConfig, SetField } from '../model/ClockConfig';
+import { tr } from '../common/I18n';
 
 export class ClockService {
   /** 把网络库的英文错误（如 Operation timeout）换成看得懂的中文；自己抛出的中文错误原样返回 */
@@ -8,18 +9,19 @@ export class ClockService {
     const code: number | undefined = e.code;
     const msg: string = e.message !== undefined && e.message !== null ? e.message : '';
     if (code === 2300028) {
-      return '时钟没有回应（连接超时）';
+      return tr('err_timeout');
     }
     if (code === 2300007) {
-      return '连不上这个地址，时钟可能关机了或者换了 IP';
+      return tr('err_refused');
     }
     if (code === 2300006) {
-      return '找不到这个地址';
+      return tr('err_host_not_found');
     }
-    if (/[\u4e00-\u9fa5]/.test(msg)) {
+    // 自己抛出的 Error（没有 code）已经是当前语言的文字，原样返回；网络库的错误带数字 code
+    if (code === undefined ? msg.length > 0 : /[\u4e00-\u9fa5]/.test(msg)) {
       return msg;
     }
-    return code !== undefined ? `网络错误（${code}）` : '网络错误';
+    return code !== undefined ? tr('err_network_code', String(code)) : tr('err_network');
   }
 
   /** 手动输入的地址校验：IPv4（可带端口）或主机名 */
@@ -65,11 +67,11 @@ export class ClockService {
   static async fetchConfig(ip: string): Promise<ClockConfig> {
     const r: HttpResult = await ClockHttp.get(ClockService.base(ip) + '/get', 4000);
     if (!r.ok()) {
-      throw new Error(`读取配置失败（HTTP ${r.code}）`);
+      throw new Error(tr('err_read_config', String(r.code)));
     }
     const cfg: ClockConfig = ClockConfig.fromHeaders(r.header);
     if (cfg.version.length === 0) {
-      throw new Error('设备返回数据异常，未识别到固件版本');
+      throw new Error(tr('err_bad_config'));
     }
     return cfg;
   }
@@ -103,7 +105,7 @@ export class ClockService {
     }
     const r: HttpResult = await ClockHttp.postForm(ClockService.base(ip) + '/set', parts.join('&'), 6000);
     if (!r.ok()) {
-      throw new Error(`保存失败（HTTP ${r.code}）`);
+      throw new Error(tr('err_save_http', String(r.code)));
     }
   }
 
@@ -111,7 +113,7 @@ export class ClockService {
   static async readAdc(ip: string, pin: number): Promise<number> {
     const r: HttpResult = await ClockHttp.get(`${ClockService.base(ip)}/read?pin=${pin}`, 4000);
     if (!r.ok()) {
-      throw new Error(`读取 ADC 失败（HTTP ${r.code}）`);
+      throw new Error(tr('err_read_adc', String(r.code)));
     }
     const v: string = ClockConfig.pick(r.header, 'pin');
     const n: number = Number.parseInt(v, 10);
@@ -125,7 +127,7 @@ export class ClockService {
   static async restart(ip: string): Promise<void> {
     const r: HttpResult = await ClockHttp.postForm(ClockService.base(ip) + '/restart', '', 3000);
     if (!r.ok()) {
-      throw new Error(`重启失败（HTTP ${r.code}）`);
+      throw new Error(tr('err_restart', String(r.code)));
     }
   }
 
@@ -133,7 +135,7 @@ export class ClockService {
   static async erase(ip: string): Promise<void> {
     const r: HttpResult = await ClockHttp.postForm(ClockService.base(ip) + '/erase', '', 3000);
     if (!r.ok()) {
-      throw new Error(`擦除失败（HTTP ${r.code}）`);
+      throw new Error(tr('err_erase', String(r.code)));
     }
   }
 }

@@ -4,6 +4,7 @@ import { T, Card, AppBar, PrimaryButton, GhostButton, InfoRow, Dot } from '../co
 import { Ui } from '../common/Ui';
 import { NetBinding } from '../service/NetBinding';
 import { ClockHttp, HttpResult } from '../service/ClockHttp';
+import { tr } from '../common/I18n';
 
 const AP_URL: string = 'http://192.168.4.1';
 const POLL_MS: number = 1500;
@@ -132,7 +133,7 @@ struct ProvisionPage {
       uri: 'wifi_entry'
     };
     ctx.startAbility(want).catch(() => {
-      this.toast('请手动打开「设置 → WLAN」连接 -Clock-');
+      this.toast(tr('prov_open_wlan_manual'));
     });
   }
 
@@ -181,16 +182,16 @@ struct ProvisionPage {
   @Builder
   stepOne() {
     Column({ space: 16 }) {
-      Card({ title: '连接时钟的热点' }) {
+      Card({ title: tr('prov_hotspot_title') }) {
         Column({ space: 10 }) {
-          Text('时钟第一次使用、或连不上原来的 WiFi 时，屏幕会出现提示，并发出名为 -Clock- 的热点（一般没有密码）。')
+          Text(tr('prov_hotspot_desc'))
             .fontSize(13)
             .fontColor(T.sub)
             .lineHeight(20)
-          PrimaryButton({ text: '去系统 WLAN 连接 -Clock-', onTap: () => {
+          PrimaryButton({ text: tr('prov_open_wlan'), onTap: () => {
             this.openWlanSettings();
           } })
-          Text('系统不允许应用自己切换 WiFi，这一步需要你手动完成。如果系统提示「此 WLAN 无法访问互联网」，请选择继续使用。连上后回到这里会自动继续。')
+          Text(tr('prov_hotspot_note'))
             .fontSize(11)
             .fontColor(T.dim)
             .lineHeight(16)
@@ -199,24 +200,24 @@ struct ProvisionPage {
         .alignItems(HorizontalAlign.Start)
       }
 
-      Card({ title: '当前连接' }) {
+      Card({ title: tr('prov_current') }) {
         Column({ space: 6 }) {
-          InfoRow({ label: 'WiFi', value: this.ssid.length > 0 ? this.ssid : '未连接 WiFi' })
+          InfoRow({ label: 'WiFi', value: this.ssid.length > 0 ? this.ssid : tr('prov_no_wifi') })
           Row({ space: 6 }) {
             Dot({ color: this.onClockAp() ? T.green : T.dim, dotSize: 6 })
-            Text(this.step === 1 && this.busy ? '已连上时钟热点，正在连接时钟…' :
-              (this.onClockAp() ? '已连上时钟热点' : '等待连接到 -Clock- 热点'))
+            Text(this.step === 1 && this.busy ? tr('prov_on_ap_connecting') :
+              (this.onClockAp() ? tr('prov_on_ap') : tr('prov_waiting_ap')))
               .fontSize(12)
               .fontColor(T.sub)
           }
 
           if (this.probeFailed) {
-            Text('连上了热点，但访问不到时钟。请确认连的是时钟的 -Clock- 热点，并关闭本机的 VPN 后重试。')
+            Text(tr('prov_ap_unreachable'))
               .fontSize(12)
               .fontColor(T.red)
               .lineHeight(18)
               .padding({ top: 6 })
-            PrimaryButton({ text: '重试', loading: this.busy, onTap: () => {
+            PrimaryButton({ text: tr('common_retry'), loading: this.busy, onTap: () => {
               this.connectClock();
             } })
           }
@@ -231,9 +232,9 @@ struct ProvisionPage {
   @Builder
   stepTwo() {
     Column({ space: 12 }) {
-      Card({ title: '填写家里的 WiFi', subtitle: this.webError ? '载入失败' : (this.webReady ? '' : '正在载入…') }) {
+      Card({ title: tr('prov_wifi_title'), subtitle: this.webError ? tr('prov_load_failed') : (this.webReady ? '' : tr('prov_loading')) }) {
         Column({ space: 10 }) {
-          Text('在下面的时钟页面里点「扫描 WiFi」，选择家里的 WiFi 并输入密码后提交。时钟只支持 2.4GHz WiFi，不支持 5GHz。')
+          Text(tr('prov_wifi_desc'))
             .fontSize(12)
             .fontColor(T.sub)
             .lineHeight(18)
@@ -254,16 +255,16 @@ struct ProvisionPage {
             })
 
           Row({ space: 10 }) {
-            GhostButton({ text: '重新载入', onTap: () => {
+            GhostButton({ text: tr('prov_reload'), onTap: () => {
               try {
                 this.webError = false;
                 this.controller.refresh();
               } catch (e) {
-                this.toast('载入失败，请确认已连接 -Clock- 热点');
+                this.toast(tr('prov_load_failed_hint'));
               }
             } })
               .layoutWeight(1)
-            GhostButton({ text: '我已提交', onTap: () => {
+            GhostButton({ text: tr('prov_submitted'), onTap: () => {
               this.finish();
             } })
               .layoutWeight(1)
@@ -280,20 +281,20 @@ struct ProvisionPage {
   @Builder
   stepThree() {
     Column({ space: 12 }) {
-      Card({ title: '等待时钟上线' }) {
+      Card({ title: tr('prov_wait_online') }) {
         Column({ space: 10 }) {
-          Text('时钟收到 WiFi 信息后会自动连接，成功后屏幕会显示它的 IP 地址。本机会自动连回原来的 WiFi，回到首页就能找到它。')
+          Text(tr('prov_wait_desc'))
             .fontSize(13)
             .fontColor(T.sub)
             .lineHeight(20)
-          Text('如果时钟屏幕又出现了配网提示，多半是 WiFi 密码不对或选了 5GHz 网络，重新配网即可。')
+          Text(tr('prov_reprompt_hint'))
             .fontSize(12)
             .fontColor(T.dim)
             .lineHeight(18)
-          PrimaryButton({ text: '回首页查找时钟', onTap: () => {
+          PrimaryButton({ text: tr('prov_go_home'), onTap: () => {
             Ui.back(this.getUIContext());
           } })
-          GhostButton({ text: '重新配网', onTap: () => {
+          GhostButton({ text: tr('prov_restart'), onTap: () => {
             this.step = 0;
             this.probeFailed = false;
             this.ssid = '';
@@ -309,16 +310,16 @@ struct ProvisionPage {
 
   build() {
     Column() {
-      AppBar({ title: '新设备配网', onBack: () => {
+      AppBar({ title: tr('prov_title'), onBack: () => {
         Ui.back(this.getUIContext());
       } })
 
       Scroll() {
         Column({ space: 16 }) {
           Column({ space: 14 }) {
-            this.stepRow(1, '连接时钟热点', '在系统 WLAN 里连接 -Clock-')
-            this.stepRow(2, '填写 WiFi', '在时钟页面里选择家里的 WiFi 并提交')
-            this.stepRow(3, '开始使用', '时钟联网后回首页即可找到')
+            this.stepRow(1, tr('prov_step1'), tr('prov_step1_desc'))
+            this.stepRow(2, tr('prov_step2'), tr('prov_step2_desc'))
+            this.stepRow(3, tr('prov_step3'), tr('prov_step3_desc'))
           }
           .width('100%')
           .padding(16)

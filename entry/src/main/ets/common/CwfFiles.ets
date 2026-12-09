@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { systemShare } from '@kit.ShareKit';
 import { toArrayBuffer } from '../model/CustomFace';
+import { tr } from './I18n';
 
 /** 在 resources/rawfile/arkdata/utd/utd.json5 里声明的 .cwf 文件类型 */
 export const CWF_UTD: string = 'wilk.cp.next.clockface';
@@ -16,7 +17,7 @@ export class CwfFiles {
   static defaultName(): string {
     const d = new Date();
     const two = (n: number): string => n < 10 ? '0' + n : '' + n;
-    return `像素时钟表盘_${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}.cwf`;
+    return `${tr('face_share_filename')}_${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}_${two(d.getHours())}${two(d.getMinutes())}.cwf`;
   }
 
   /** 读取 URI 或沙箱路径指向的文件（其他应用传来的 URI 要尽快读，授权可能是临时的） */
@@ -25,7 +26,7 @@ export class CwfFiles {
     try {
       const size: number = fs.statSync(file.fd).size;
       if (size > MAX_SIZE) {
-        throw new Error('文件太大，不是表盘文件');
+        throw new Error(tr('err_file_too_large'));
       }
       const buf = new ArrayBuffer(size);
       let read: number = 0;
@@ -66,7 +67,7 @@ export class CwfFiles {
       utd: CWF_UTD,
       uri: fileUri.getUriFromPath(path),
       title: name,
-      description: '像素时钟自定义表盘，可在「像素时钟」App 或时钟网页里导入',
+      description: tr('face_share_desc'),
       thumbnail: thumbnail
     });
     const controller = new systemShare.ShareController(data);

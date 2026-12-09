@@ -15,7 +15,9 @@ if [ -z "$JS" ]; then
   curl -sfL -m 30 -o "$JS" https://topyuan.top/clock/custom-clockface-v1.js
 fi
 python3 "$ROOT/tools/cwf_extract_reference.py" "$JS" "$TMP/orig.js"
-cp "$ROOT/entry/src/main/ets/model/CustomFace.ets" "$TMP/CustomFace.ts"
+# 多语言取字符串依赖系统资源，测试里换成直接返回键名的桩
+printf '%s\n' 'export function tr(name: string, ...args: string[]): string { return name; }' > "$TMP/I18n.ts"
+sed -e "s#from '../common/I18n'#from './I18n'#" "$ROOT/entry/src/main/ets/model/CustomFace.ets" > "$TMP/CustomFace.ts"
 cp "$ROOT/tools/cwf_compat_test.ts" "$TMP/cmp.ts"
 "$NODE" "$TSC" --target es2020 --module commonjs --outDir "$TMP/out" --skipLibCheck --downlevelIteration "$TMP/CustomFace.ts" "$TMP/cmp.ts"
 cp "$TMP/orig.js" "$TMP/out/"

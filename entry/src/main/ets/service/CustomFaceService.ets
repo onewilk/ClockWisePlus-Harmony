@@ -3,6 +3,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { ClockHttp, HttpResult } from './ClockHttp';
 import { ClockService } from './ClockService';
 import { CWF5_SIZE, toArrayBuffer } from '../model/CustomFace';
+import { tr } from '../common/I18n';
 
 /**
  * 自定义表盘（28 号）的时钟接口，与时钟自带的导入页、编辑器一致：
@@ -13,21 +14,23 @@ import { CWF5_SIZE, toArrayBuffer } from '../model/CustomFace';
 const TIMEOUT_MS: number = 10000;
 const HTTP_TIMEOUT_CODE: number = 2300028;
 
-const MESSAGES: Record<string, string> = {
-  'saved': '表盘已保存，时钟已切换到自定义表盘。',
-  'saved_night': '表盘已保存，退出夜间大字模式后显示。',
-  'invalid_face': '时钟拒绝了这个表盘文件。',
-  'invalid_face_v5': '时钟拒绝了这个表盘。用了流星、水波、极光、像素爱心或自定义动画颜色时需要较新的固件，请等时钟自动更新后再试。',
-  'incomplete_upload': '文件传输中断，请重试。',
-  'device_busy': '时钟暂时没有足够的内存，请稍后重试。',
-  'storage_failed': '时钟未能保存表盘，请重试。',
-  'selection_failed': '表盘已保存，但时钟未能切换到该表盘。',
-  'save_busy': '时钟正在处理另一次导入，请稍后重试。',
-  'unconfirmed': '没有收到时钟的确认，请先看一下时钟上的显示再决定是否重试。',
-  'failed': '连不上时钟，请确认本机和时钟在同一个 WiFi。',
-  'reset_done': '已恢复默认的自定义表盘。',
-  'reset_failed': '时钟未能恢复默认表盘，请重试。'
-};
+function messages(): Record<string, string> {
+  return {
+    'saved': tr('slot_saved'),
+    'saved_night': tr('slot_saved_night'),
+    'invalid_face': tr('slot_invalid_face'),
+    'invalid_face_v5': tr('slot_invalid_face_v5'),
+    'incomplete_upload': tr('slot_incomplete_upload'),
+    'device_busy': tr('slot_device_busy'),
+    'storage_failed': tr('slot_storage_failed'),
+    'selection_failed': tr('slot_selection_failed'),
+    'save_busy': tr('slot_save_busy'),
+    'unconfirmed': tr('slot_unconfirmed'),
+    'failed': tr('slot_failed'),
+    'reset_done': tr('slot_reset_done'),
+    'reset_failed': tr('slot_reset_failed')
+  };
+}
 
 export class SlotResult {
   code: string;
@@ -39,8 +42,9 @@ export class SlotResult {
   }
 
   message(): string {
-    const m: string | undefined = MESSAGES[this.code];
-    return m !== undefined ? m : (this.ok ? MESSAGES['saved'] : MESSAGES['failed']);
+    const all: Record<string, string> = messages();
+    const m: string | undefined = all[this.code];
+    return m !== undefined ? m : (this.ok ? all['saved'] : all['failed']);
   }
 }
 

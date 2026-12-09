@@ -1,0 +1,464 @@
+{
+  "string": [
+    {
+      "name": "about_disclaimer",
+      "value": "本应用是 ClockWise Plus 像素时钟的第三方客户端，与固件作者没有隶属关系。时钟固件和云端查找服务由 ClockWise Plus 项目提供。"
+    },
+    {
+      "name": "about_faq",
+      "value": "常见问题"
+    },
+    {
+      "name": "about_faq_bright_a",
+      "value": "在「亮度」里选择按环境光或按时段调节，再在「夜间策略」里选择关闭显示或超大时钟。环境光模式下，夜里进不了夜间模式就把夜间阈值调大。"
+    },
+    {
+      "name": "about_faq_bright_q",
+      "value": "夜里屏幕太亮？"
+    },
+    {
+      "name": "about_faq_feature_a",
+      "value": "时钟会自动更新固件，新增的功能 App 可能还没跟上。可以在首页点时钟卡片上的「网页」，使用时钟自带的设置页。"
+    },
+    {
+      "name": "about_faq_feature_q",
+      "value": "时钟有了新功能，App 里找不到？"
+    },
+    {
+      "name": "about_faq_notfound_a",
+      "value": "云端查找要求本机和时钟的公网出口相同，校园网、公司网络、开着 VPN 时可能找不到。请改用「扫描局域网」，或在路由器管理页面里查看时钟的 IP 后手动填写。建议在路由器里给时钟分配固定 IP。"
+    },
+    {
+      "name": "about_faq_notfound_q",
+      "value": "首页找不到时钟？"
+    },
+    {
+      "name": "about_faq_reprompt_a",
+      "value": "一般是 WiFi 密码不对，或者选了 5GHz 网络。时钟只支持 2.4GHz WiFi，重新配网即可。"
+    },
+    {
+      "name": "about_faq_reprompt_q",
+      "value": "配网后时钟又出现了配网提示？"
+    },
+    {
+      "name": "about_faq_setup_a",
+      "value": "先关闭本机的 VPN 和「WLAN+」之类的智能切换，确认连的是 -Clock- 热点，再点「重试」。如果系统提示「此 WLAN 无法上网」，选择保持连接。"
+    },
+    {
+      "name": "about_faq_setup_q",
+      "value": "配网时连上了热点，但一直没反应？"
+    },
+    {
+      "name": "about_faq_time_a",
+      "value": "检查「时间」里的对时服务器，国内建议用阿里云或腾讯云；「时区」保持固定偏移 +8:00。不建议使用 pool.ntp.org。"
+    },
+    {
+      "name": "about_faq_time_q",
+      "value": "时间不准？"
+    },
+    {
+      "name": "about_link_changelog_desc",
+      "value": "时钟会自动更新固件"
+    },
+    {
+      "name": "about_link_docs",
+      "value": "时钟使用说明"
+    },
+    {
+      "name": "about_link_docs_desc",
+      "value": "ClockWise Plus 文档站"
+    },
+    {
+      "name": "about_link_map",
+      "value": "全球在线设备"
+    },
+    {
+      "name": "about_link_map_desc",
+      "value": "各地正在运行的时钟分布图，由固件作者提供"
+    },
+    {
+      "name": "about_link_source",
+      "value": "本 App 源代码"
+    },
+    {
+      "name": "about_link_source_desc",
+      "value": "GitHub 开源，欢迎反馈问题"
+    },
+    {
+      "name": "about_link_upstream",
+      "value": "ClockWise 开源项目"
+    },
+    {
+      "name": "about_link_upstream_desc",
+      "value": "时钟固件的上游项目"
+    },
+    {
+      "name": "about_links",
+      "value": "相关链接"
+    },
+    {
+      "name": "about_privacy",
+      "value": "隐私"
+    },
+    {
+      "name": "about_privacy_1",
+      "value": "本应用没有账号，不收集、不上传任何个人信息，也没有统计和广告。"
+    },
+    {
+      "name": "about_privacy_2",
+      "value": "「云端查找」会访问时钟固件作者提供的查找服务（topyuan.top），该服务按访问来源的公网 IP 返回同一网络下时钟的局域网地址；除此之外，本应用只与你局域网里的时钟直接通信。"
+    },
+    {
+      "name": "about_privacy_3",
+      "value": "「相关链接」在应用内打开第三方网页（本 App 和上游项目的 GitHub、固件作者的文档站、更新日志、全球在线设备地图），其中有的页面带第三方访问统计（如 51.la），相关信息由网页提供方处理。"
+    },
+    {
+      "name": "about_privacy_4",
+      "value": "读取 WLAN 信息只用于识别时钟热点和确定扫描的网段；保存过的时钟（IP、芯片编号、固件版本）只存在本机，卸载应用即删除。"
+    },
+    {
+      "name": "about_quick_start",
+      "value": "快速上手"
+    },
+    {
+      "name": "about_security",
+      "value": "安全提示"
+    },
+    {
+      "name": "about_security_text",
+      "value": "时钟的局域网接口没有密码，同一网络里的任何设备都能修改它的设置、重启或清除 WiFi。请只在家里等可信的网络中使用，不要把时钟映射到公网。"
+    },
+    {
+      "name": "about_step_custom",
+      "value": "自定义表盘：在首页「表盘库」或设置页的「表盘」里进入「自定义表盘」，用照片制作表盘并应用到时钟，或通过系统分享发给朋友；收到的 .cwf 表盘文件可以直接用「像素时钟」打开导入。应用过或保存的表盘收在「我的表盘」里，可以随时再切换、编辑、重命名、分享。"
+    },
+    {
+      "name": "about_step_find",
+      "value": "找到时钟：本机和时钟连同一个 WiFi，首页会自动通过云端查找；找不到时可以扫描局域网，或者填写时钟开机时屏幕上显示的 IP。"
+    },
+    {
+      "name": "about_step_settings",
+      "value": "调整设置：点时钟进入设置。「表盘」里切换表盘、设置自动换表盘；「配置」里改亮度、夜间策略、时间与时区、屏幕；改动都会立即写入时钟（滑块松手后、输入框改完按回车后）。「维护」里可以重启或清除 WiFi。"
+    },
+    {
+      "name": "about_step_setup",
+      "value": "新时钟先配网：首页点「新设备配网」，按提示在系统 WLAN 里连接时钟发出的 -Clock- 热点，再在时钟页面里填写家里的 2.4GHz WiFi。"
+    },
+    {
+      "name": "about_title",
+      "value": "使用说明与关于"
+    },
+    {
+      "name": "about_version",
+      "value": "版本 %s"
+    },
+    {
+      "name": "home_all_saved",
+      "value": "附近的时钟都已在「我的时钟」里"
+    },
+    {
+      "name": "home_checking",
+      "value": "检测中…"
+    },
+    {
+      "name": "home_cloud_none",
+      "value": "云端没有找到同一网络下的时钟，可以试试扫描局域网"
+    },
+    {
+      "name": "home_cloud_search",
+      "value": "云端查找"
+    },
+    {
+      "name": "home_cloud_searching",
+      "value": "正在通过云端查找…"
+    },
+    {
+      "name": "home_connect",
+      "value": "连接"
+    },
+    {
+      "name": "home_connecting",
+      "value": "连接中"
+    },
+    {
+      "name": "home_cwf_read_failed",
+      "value": "无法读取这个表盘文件"
+    },
+    {
+      "name": "home_delete_msg",
+      "value": "只是从本机列表里删除 %s（%s），不会改动时钟本身的设置。"
+    },
+    {
+      "name": "home_delete_q",
+      "value": "删除这台时钟？"
+    },
+    {
+      "name": "home_faces",
+      "value": "表盘库"
+    },
+    {
+      "name": "home_finding",
+      "value": "查找中…"
+    },
+    {
+      "name": "home_footer",
+      "value": "第三方客户端 · 设备与固件由 ClockWise Plus 项目提供"
+    },
+    {
+      "name": "home_ip_empty",
+      "value": "请输入时钟的局域网 IP"
+    },
+    {
+      "name": "home_ip_invalid",
+      "value": "地址格式不对，例如 192.168.1.23"
+    },
+    {
+      "name": "home_ip_placeholder",
+      "value": "例如 192.168.1.23"
+    },
+    {
+      "name": "home_ip_unreachable",
+      "value": "连不上这个地址，请确认 IP 正确且本机和时钟在同一 WiFi"
+    },
+    {
+      "name": "home_my_clocks",
+      "value": "我的时钟"
+    },
+    {
+      "name": "home_my_clocks_sub",
+      "value": "「网页」打开时钟自带的设置页 · 长按删除"
+    },
+    {
+      "name": "home_nearby",
+      "value": "附近的时钟"
+    },
+    {
+      "name": "home_none_new",
+      "value": "没有找到新的时钟"
+    },
+    {
+      "name": "home_not_found_text",
+      "value": "云端查找靠「本机和时钟的公网出口 IP 相同」来匹配，校园网、公司网络、VPN 下可能找不到。可以扫描当前网段，或者填写时钟屏幕上开机时显示的 IP。"
+    },
+    {
+      "name": "home_not_found_title",
+      "value": "找不到？"
+    },
+    {
+      "name": "home_offline",
+      "value": "离线"
+    },
+    {
+      "name": "home_online",
+      "value": "在线"
+    },
+    {
+      "name": "home_scan",
+      "value": "扫描局域网"
+    },
+    {
+      "name": "home_scan_none",
+      "value": "当前网段没有发现时钟，请确认本机和时钟连的是同一个 WiFi"
+    },
+    {
+      "name": "home_scan_progress_short",
+      "value": "扫描中 %s/253"
+    },
+    {
+      "name": "home_scanning",
+      "value": "正在扫描…"
+    },
+    {
+      "name": "home_scanning_progress",
+      "value": "正在扫描局域网 %s/253"
+    },
+    {
+      "name": "home_searching",
+      "value": "正在查找…"
+    },
+    {
+      "name": "home_settings",
+      "value": "设置"
+    },
+    {
+      "name": "home_tagline",
+      "value": "配网 · 查找设备 · 全部设置 · 表盘切换"
+    },
+    {
+      "name": "home_unreachable",
+      "value": "当前网络连不上它"
+    },
+    {
+      "name": "home_web",
+      "value": "网页"
+    },
+    {
+      "name": "home_web_settings_title",
+      "value": "%s · 网页设置"
+    },
+    {
+      "name": "prov_ap_unreachable",
+      "value": "连上了热点，但访问不到时钟。请确认连的是时钟的 -Clock- 热点，并关闭本机的 VPN 后重试。"
+    },
+    {
+      "name": "prov_current",
+      "value": "当前连接"
+    },
+    {
+      "name": "prov_go_home",
+      "value": "回首页查找时钟"
+    },
+    {
+      "name": "prov_hotspot_desc",
+      "value": "时钟第一次使用、或连不上原来的 WiFi 时，屏幕会出现提示，并发出名为 -Clock- 的热点（一般没有密码）。"
+    },
+    {
+      "name": "prov_hotspot_note",
+      "value": "系统不允许应用自己切换 WiFi，这一步需要你手动完成。如果系统提示「此 WLAN 无法访问互联网」，请选择继续使用。连上后回到这里会自动继续。"
+    },
+    {
+      "name": "prov_hotspot_title",
+      "value": "连接时钟的热点"
+    },
+    {
+      "name": "prov_load_failed",
+      "value": "载入失败"
+    },
+    {
+      "name": "prov_load_failed_hint",
+      "value": "载入失败，请确认已连接 -Clock- 热点"
+    },
+    {
+      "name": "prov_loading",
+      "value": "正在载入…"
+    },
+    {
+      "name": "prov_no_wifi",
+      "value": "未连接 WiFi"
+    },
+    {
+      "name": "prov_on_ap",
+      "value": "已连上时钟热点"
+    },
+    {
+      "name": "prov_on_ap_connecting",
+      "value": "已连上时钟热点，正在连接时钟…"
+    },
+    {
+      "name": "prov_open_wlan",
+      "value": "去系统 WLAN 连接 -Clock-"
+    },
+    {
+      "name": "prov_open_wlan_manual",
+      "value": "请手动打开「设置 → WLAN」连接 -Clock-"
+    },
+    {
+      "name": "prov_reload",
+      "value": "重新载入"
+    },
+    {
+      "name": "prov_reprompt_hint",
+      "value": "如果时钟屏幕又出现了配网提示，多半是 WiFi 密码不对或选了 5GHz 网络，重新配网即可。"
+    },
+    {
+      "name": "prov_restart",
+      "value": "重新配网"
+    },
+    {
+      "name": "prov_step1",
+      "value": "连接时钟热点"
+    },
+    {
+      "name": "prov_step1_desc",
+      "value": "在系统 WLAN 里连接 -Clock-"
+    },
+    {
+      "name": "prov_step2",
+      "value": "填写 WiFi"
+    },
+    {
+      "name": "prov_step2_desc",
+      "value": "在时钟页面里选择家里的 WiFi 并提交"
+    },
+    {
+      "name": "prov_step3",
+      "value": "开始使用"
+    },
+    {
+      "name": "prov_step3_desc",
+      "value": "时钟联网后回首页即可找到"
+    },
+    {
+      "name": "prov_submitted",
+      "value": "我已提交"
+    },
+    {
+      "name": "prov_title",
+      "value": "新设备配网"
+    },
+    {
+      "name": "prov_wait_desc",
+      "value": "时钟收到 WiFi 信息后会自动连接，成功后屏幕会显示它的 IP 地址。本机会自动连回原来的 WiFi，回到首页就能找到它。"
+    },
+    {
+      "name": "prov_wait_online",
+      "value": "等待时钟上线"
+    },
+    {
+      "name": "prov_waiting_ap",
+      "value": "等待连接到 -Clock- 热点"
+    },
+    {
+      "name": "prov_wifi_desc",
+      "value": "在下面的时钟页面里点「扫描 WiFi」，选择家里的 WiFi 并输入密码后提交。时钟只支持 2.4GHz WiFi，不支持 5GHz。"
+    },
+    {
+      "name": "prov_wifi_title",
+      "value": "填写家里的 WiFi"
+    },
+    {
+      "name": "web_browser_short",
+      "value": "浏览器打开"
+    },
+    {
+      "name": "web_clock_failed",
+      "value": "打不开时钟的网页"
+    },
+    {
+      "name": "web_clock_failed_hint",
+      "value": "请确认本机和时钟连的是同一个 WiFi，并且时钟已开机联网。部分页面需要较新的固件。"
+    },
+    {
+      "name": "web_download_failed",
+      "value": "下载失败，可以点右上角用浏览器打开"
+    },
+    {
+      "name": "web_download_unsupported",
+      "value": "无法下载这个文件，可以点右上角用浏览器打开"
+    },
+    {
+      "name": "web_fail_hint",
+      "value": "请检查网络后重试，也可以用浏览器打开。"
+    },
+    {
+      "name": "web_load_failed",
+      "value": "网页加载失败"
+    },
+    {
+      "name": "web_open_browser",
+      "value": "用浏览器打开"
+    },
+    {
+      "name": "web_save_failed",
+      "value": "保存失败，可以点右上角用浏览器打开"
+    },
+    {
+      "name": "web_saved",
+      "value": "已保存 %s"
+    },
+    {
+      "name": "web_title_default",
+      "value": "时钟网页"
+    }
+  ]
+}

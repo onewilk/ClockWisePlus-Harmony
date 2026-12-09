@@ -12,6 +12,17 @@
     "deliveryWithInstall": true,
     "installationFree": false,
     "pages": "$profile:main_pages",
+    // 开放给小艺等系统智能体的 Skill（API 26 起）：描述在 entry/skills/clockwise-plus-pixel-clock/SKILL.md
+    "skillProfiles": [
+      {
+        "name": "clockwise-plus-pixel-clock",
+        "abilityName": "EntryAbility",
+        "srcEntries": [
+          "../../skills/clockwise-plus-pixel-clock/scripts/ClockSkill.ets"
+        ],
+        "version": "1.0.2"
+      }
+    ],
     "requestPermissions": [
       {
         "name": "ohos.permission.INTERNET"
