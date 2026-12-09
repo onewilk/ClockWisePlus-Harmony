@@ -1,5 +1,7 @@
 # 像素时钟 · ClockWise Plus 鸿蒙客户端
 
+[English](README.en.md)
+
 [ClockWise Plus](https://topyuan.top/clock/) 64×64 像素时钟的 HarmonyOS 原生客户端（Stage 模型 / ArkTS）。时钟原本要用浏览器打开局域网 IP、在网页表单里配置；这个 App 把配网、找时钟、改设置、换表盘和做自定义表盘都做成了原生界面，打开就能用。
 
 **下载**：[华为应用市场](https://appgallery.huawei.com/app/detail?id=wilk.cp.next)（手机、平板、PC/2in1）

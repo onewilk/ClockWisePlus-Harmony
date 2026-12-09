@@ -1,0 +1,151 @@
+# Pixel Clock · HarmonyOS client for ClockWise Plus
+
+[简体中文](README.md)
+
+A native HarmonyOS client (Stage model / ArkTS) for the [ClockWise Plus](https://topyuan.top/clock/) 64×64 pixel clock. Out of the box, you set the clock up by opening its LAN IP in a browser and filling in web forms. This app turns Wi-Fi setup, finding clocks, changing settings, switching faces and making custom faces into native screens that are ready to use.
+
+**Get it**: [AppGallery](https://appgallery.huawei.com/app/detail?id=wilk.cp.next) (phones, tablets and PCs/2-in-1s)
+
+> This is an independent third-party open-source client. It is not affiliated with the author of the ClockWise Plus firmware or with the upstream ClockWise project. The clock firmware and the cloud search service are provided by the ClockWise Plus project.
+
+- App name Pixel Clock (像素时钟 in Chinese), bundle name `wilk.cp.next`
+- Runs on HarmonyOS 5.0.0(12) or later, on phones, tablets and PCs/2-in-1s
+- UI in English and Simplified Chinese, following the system language
+
+## Screenshots
+
+### Phone
+
+<p>
+<img src="docs/screenshots/en/1_home.jpg" alt="Home: set up a new clock, clock faces, My Clocks, Nearby clocks" width="240">
+<img src="docs/screenshots/en/2_faces.jpg" alt="Clock settings, Faces tab: current face, custom face, auto change" width="240">
+<img src="docs/screenshots/en/3_face_list.jpg" alt="All 28 faces; tap one to switch right away" width="240">
+</p>
+<p>
+<img src="docs/screenshots/en/4_config.jpg" alt="Clock settings, Settings tab: brightness and night hours, applied right away" width="240">
+<img src="docs/screenshots/en/5_my_faces.jpg" alt="Custom face: face 28 and My Faces" width="240">
+<img src="docs/screenshots/en/6_editor.jpg" alt="Face editor: drag the time, change the photo" width="240">
+</p>
+
+### Tablet (two columns in landscape)
+
+<p>
+<img src="docs/screenshots/en/tablet_1_home.jpg" alt="Tablet home: shortcuts and My Clocks on the left, Nearby clocks and manual connection on the right" width="440">
+<img src="docs/screenshots/en/tablet_2_faces.jpg" alt="Tablet clock settings, Faces tab: current face and auto change on the left, face list on the right" width="440">
+</p>
+<p>
+<img src="docs/screenshots/en/tablet_3_config.jpg" alt="Tablet clock settings, Settings tab in two columns" width="440">
+<img src="docs/screenshots/en/tablet_4_my_faces.jpg" alt="Tablet custom face: create, import and restore default on the left, My Faces on the right" width="440">
+</p>
+<p>
+<img src="docs/screenshots/en/tablet_5_editor.jpg" alt="Tablet face editor: preview always visible on the left, style options on the right" width="440">
+</p>
+
+These screenshots were taken on emulators connected to a simulated clock on the local machine (`127.0.0.1:8080`).
+
+## Features
+
+- **Wi-Fi setup for new clocks**: guides you to the system WLAN settings to join the clock's `-Clock-` hotspot, continues automatically once you're connected, and finishes the clock's setup page inside the app.
+- **Find clocks**: cloud search (matches clocks behind the same public IP), a local network scan, or entering the IP by hand. Clocks you have used stay on the home screen and show whether they are online; if a clock gets a new IP, the app updates it by chip ID.
+- **Clock settings**, in three tabs. Every change is written to the clock right away:
+  - **Faces**: the current face, one-tap switching between 28 faces, how and how often faces change automatically, and which faces to rotate through.
+  - **Settings**: brightness (ambient light / schedule / fixed) and light threshold calibration, night mode and big clock color, 12/24-hour time, time server, time zone (fixed offset or a POSIX daylight saving rule), screen orientation, LED color channel order and phase. Sliders are written when you let go, text fields when you press Enter. After writing, the app reads the values back and shows what the clock actually stored.
+  - **Maintenance**: device info, firmware changelog, restart, clear Wi-Fi.
+- **Custom face** (face 28, firmware v4.4 or later):
+  - Native editor: pick a photo, drag to crop and pinch to zoom; set the time's position, layout, font (8 to choose from), colors, backing and one of 7 effects. The animated preview matches the clock pixel for pixel.
+  - My Faces: faces you apply or save are kept on the device, so you can switch back to them, edit, rename, share or delete them any time.
+  - `.cwf` face files: open them from Files with "Open with", or share them from a chat app to Pixel Clock; send a face to friends through the system share sheet. The files also work with the face maker on the clock's own web page.
+- **Works without a clock**: face previews still show, and switching options are greyed out with the reason. Custom faces (My Faces, creating, importing, sharing) don't need a clock.
+- **Tablets and PCs**: when the content area is 840vp or wider (tablets in landscape, PC windows), the home screen, clock settings, custom face, editor and about pages switch to two columns, and back to one when the window gets narrower. On PCs, clickable items highlight when the mouse hovers over them.
+- **Clock web page as a fallback**: "Web" on a clock card on the home screen opens the clock's own settings page inside the app, so new firmware features are still reachable before the app supports them.
+- **English and Chinese**: Simplified Chinese when the system language is Chinese, English for any other language. There is no language switch inside the app; if you change the system language while the app is open, the app follows.
+- **Clocks online worldwide**: "Help & about" links to a map of running clocks around the world (provided by the firmware author).
+
+The app talks directly to clocks on your local network. It has no accounts and collects no personal information; cloud search calls the lookup service provided by the firmware author. See the [privacy policy draft](docs/privacy-policy.md) (in Chinese).
+
+## Build
+
+Open the project in DevEco Studio, set up your own signing in `File → Project Structure → Signing Configs`, then run it. The `build-profile.json5` in the repository has no signing config; keep your signing materials local and never commit them.
+
+From the command line (uses the hvigor, node, JBR and SDK that come with DevEco Studio):
+
+```bash
+./scripts/build.sh                                        # debug HAP
+./scripts/build.sh default release                        # release HAP
+TASK=assembleApp ./scripts/build.sh default release       # .app for AppGallery (set up release signing locally first)
+./tools/logic_test.sh                                     # logic unit tests
+./tools/cwf_compat_test.sh                                # compares custom faces with the clock's face maker byte by byte and frame by frame (needs internet)
+python3 tools/i18n_check.py                               # checks that English and Chinese strings match and no Chinese is left in the code
+python3 tools/make_icon.py                                # regenerates the layered icon and the store icons
+```
+
+## Project structure
+
+```
+entry/src/main/ets/
+├── entryability/EntryAbility.ets   # startup; receives .cwf files opened or shared from other apps
+├── common/
+│   ├── I18n.ets               # UI text: tr('key', args...), reads the English and Chinese strings in resources
+│   ├── Ui.ets                 # toasts / navigation / in-app web pages, all through UIContext
+│   ├── CwfFiles.ets           # .cwf reading and writing, system share
+│   └── CwfPainter.ets         # 64×64 frame drawing, photo decoding and cropping, thumbnails
+├── components/
+│   ├── UI.ets                 # dark theme cards, segmented controls, sliders, title bar, tags and so on
+│   ├── FaceCover.ets          # face covers, face content notice
+│   └── ColorRow.ets           # color picker (default / presets / custom RGB)
+├── model/
+│   ├── ClockConfig.ets        # config fields, response header parsing, checks before writing, UTC offset / POSIX, RGB565
+│   ├── Faces.ets              # metadata for the 28 faces
+│   ├── CustomFace.ets         # .cwf encoding and decoding, photo quantization, time layout and effect rendering (ported from the clock's face maker)
+│   └── Route.ets              # page parameters
+├── service/
+│   ├── ClockHttp.ets          # HTTP wrapper that keeps response headers
+│   ├── ClockService.ets       # get / set / read / restart / erase, address checks
+│   ├── ConfigDiff.ets         # writes only the fields that changed
+│   ├── DiscoveryService.ets   # cloud search + subnet scan
+│   ├── NetBinding.ets         # setAppNet bind / restore
+│   ├── CustomFaceService.ets  # /custom-clockface/slot upload, restore default
+│   ├── FaceLibrary.ets        # My Faces: .cwf files saved on the device
+│   └── DeviceStore.ets        # saved clocks
+└── pages/
+    ├── Index.ets              # home: My Clocks / Nearby clocks / manual IP
+    ├── ProvisionPage.ets      # Wi-Fi setup wizard
+    ├── ConfigPage.ets         # clock settings: Faces / Settings / Maintenance
+    ├── CustomFacePage.ets     # custom face: My Faces, import .cwf, restore default
+    ├── CustomFaceEditorPage.ets # face editor
+    ├── DeviceWebPage.ets      # in-app web page (the clock's own page and all external links)
+    └── AboutPage.ets          # help, FAQ, privacy, links
+entry/src/main/resources/
+├── base/element/              # English strings (the fallback when the system language isn't Chinese)
+└── zh_CN/element/             # Simplified Chinese strings
+docs/                          # privacy policy draft, screenshots, store icons
+tools/                         # icon generation, i18n check, logic tests, face compatibility test
+scripts/build.sh               # command-line build
+```
+
+## Technical notes
+
+1. **Settings live in response headers**: `GET /get` returns `204` with every field in the response headers. Header names are case-insensitive, so `ClockConfig.pick()` matches them case-insensitively.
+2. **`/set` barely checks its input**: `autoBright` must be a 9-character value such as `0030,2000`; `autoInterval` only accepts 0 or a multiple of 10 from 10 to 1440; a `+` in the form is read as a space; an empty string counts as not sent. So the app checks values with `ClockConfig.validate()` before writing and reads them back afterwards.
+3. **The three time zone fields are sent together**: `timemode` / `sqtext` / `posix`. The firmware actually uses `posix`. The name part of a POSIX string may only contain letters, digits and `+-`, so half-hour zones are written as `<+0530>-5:30`. When you switch from a daylight saving rule back to a fixed offset, `posix` has to be generated again.
+4. **The app can't join Wi-Fi by itself**: third-party apps can't get `SET_WIFI_CONFIG` or `MANAGE_WIFI_CONNECTION`, so the app opens the system WLAN settings and polls the SSID to continue automatically.
+5. **HTTP doesn't get through after joining the hotspot**: the hotspot has no internet access, so the system may keep cellular as the default route. `connection.setAppNet()` pins the process to Wi-Fi. Always restore it when leaving the setup page, or the whole app loses its network once the hotspot goes away.
+6. **The device API has no authentication and uses plain HTTP**, so use it only on trusted local networks.
+7. **Custom face protocol**: `POST /custom-clockface/slot` (header `X-Clockface-Editor: 1`; the body is the raw .cwf bytes and must be 4620, 4624, 4626 or 4628 bytes). The response header `X-Clockface-Deferred: 1` means the face will show once night big clock mode ends; on failure the response body is an error code. `DELETE` on the same path restores the default. The firmware has no API to read the face back or take a screenshot. The .cwf format is described in the header comment of `model/CustomFace.ets`; after the clock's face maker script changes, run `tools/cwf_compat_test.sh` first.
+8. **"Open with" for files**: in `module.json5`, the `viewData` uris need `type` (a custom UTD) and `"linkFeature": "FileOpen"`; system share (`sendData`) uses `utd`.
+9. **ArkUI pitfalls**: parameters that change in a child component need `@Prop`, and `@Builder` parameters passed by value don't refresh with state; the target size in `drawImage(ImageBitmap, …)` is in physical pixels; with `PinchGesture` and `PanGesture` in an exclusive group, pinch never fires (the editor tracks touch points itself instead).
+10. **UI text comes from resources**: English in `resources/base` (the fallback) and Simplified Chinese in `zh_CN`. Code uses `tr('key', args...)`, with `%s` as the only placeholder. Module-level constants are evaluated before `initI18n()`, so any that contain text are written as functions. When the system language changes, `EntryAbility.onConfigurationUpdate` reloads the home page. Run `tools/i18n_check.py` after changing any text.
+11. **ClockWise Plus firmware only**: the upstream ClockWise firmware has a different API (version header `CW_FW_VERSION`, `/set` takes one URL parameter per request, no face switching), so it isn't supported for now.
+
+## Credits and notices
+
+- [ClockWise](https://github.com/jnthas/clockwise) (MIT): the upstream open-source clock firmware.
+- [ClockWise Plus](https://topyuan.top/clock/): the firmware, cloud search service and device documentation this app works with.
+- The face names and the face previews in `entry/src/main/resources/rawfile/faces/` come from the ClockWise Plus documentation site. The faces were made by hobbyists online, and some use characters and logos from games, anime and brands; their copyrights belong to their respective owners. They are provided for learning and fun only.
+- In `model/CustomFace.ets`, the .cwf format, font bitmaps, time layout and effects are ported from the face maker script on the clock's own web page, so that the result matches the clock pixel for pixel. That logic belongs to its original author.
+
+If you hold rights to any of the above and object to how it is used here, please open an issue and it will be dealt with promptly.
+
+## License
+
+Apart from the third-party content listed under "Credits and notices" above, the code in this project is released under the [MIT](LICENSE) license.
