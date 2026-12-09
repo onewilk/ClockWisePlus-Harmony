@@ -401,7 +401,7 @@ export class DecodedFace {
   raw: Uint8Array = new Uint8Array(0);
   design: FaceDesign = new FaceDesign();
   version: number = 0;
-  /** v4/v5 才能解析出时间样式，旧格式只预览照片 */
+  /** v4/v5 才能解析出时间样式；旧格式（CWF1–3）和旧版 8 号字体只预览照片，与时钟编辑器一致 */
   hasAppearance: boolean = false;
 }
 
@@ -428,10 +428,11 @@ export function decodeFace(raw: Uint8Array): DecodedFace {
   bg.pixels.set(raw.subarray(PIXELS_OFFSET, PIXELS_OFFSET + SIDE * SIDE));
   const d: FaceDesign = out.design;
   d.background = bg;
-  if ((out.version === 4 && raw.length === CWF4_SIZE) || (out.version === 5 && raw.length === CWF5_SIZE)) {
+  if (((out.version === 4 && raw.length === CWF4_SIZE) || (out.version === 5 && raw.length === CWF5_SIZE)) &&
+    raw[5] < GLYPHS.length) {
     out.hasAppearance = true;
     d.layoutId = raw[4] === LAYOUT_TWO_ROWS ? LAYOUT_TWO_ROWS : LAYOUT_ONE_ROW;
-    d.fontId = raw[5] < GLYPHS.length ? raw[5] : FONT_ORDER[0];
+    d.fontId = raw[5];
     d.effect = raw[6] < DEFAULT_EFFECT_COLORS.length ? raw[6] : EFFECT_NONE;
     d.backingStyle = [BACKING_LARGE, BACKING_SMALL, BACKING_OFF].indexOf(raw[7]) >= 0 ? raw[7] : BACKING_SMALL;
     d.x = raw[APPEARANCE_OFFSET];

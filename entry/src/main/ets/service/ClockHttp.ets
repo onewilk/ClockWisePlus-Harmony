@@ -4,6 +4,8 @@ export class HttpResult {
   code: number = 0;
   header: Record<string, string> = {};
   body: string = '';
+  /** 按二进制请求时的响应体 */
+  data: Uint8Array = new Uint8Array(0);
 
   ok(): boolean {
     return this.code >= 200 && this.code < 300;
@@ -33,9 +35,10 @@ export class ClockHttp {
   /**
    * @param body 字符串按表单提交；ArrayBuffer 按二进制（application/octet-stream）提交；undefined 不带请求体
    * @param extraHeaders 额外的请求头
+   * @param binary 响应体按二进制读（放在 data 里，body 里是按 ASCII 转的文字，用来看错误码）
    */
   static async request(url: string, method: http.RequestMethod, body: string | ArrayBuffer | undefined,
-    timeout: number, extraHeaders?: Record<string, string>): Promise<HttpResult> {
+    timeout: number, extraHeaders?: Record<string, string>, binary: boolean = false): Promise<HttpResult> {
     const req = http.createHttp();
     try {
       const headers: Record<string, string> = {};
@@ -50,7 +53,7 @@ export class ClockHttp {
         method: method,
         connectTimeout: timeout,
         readTimeout: timeout,
-        expectDataType: http.HttpDataType.STRING,
+        expectDataType: binary ? http.HttpDataType.ARRAY_BUFFER : http.HttpDataType.STRING,
         usingCache: false,
         header: headers
       };
@@ -68,6 +71,16 @@ export class ClockHttp {
       r.header = ClockHttp.normalize(resp.header);
       if (typeof resp.result === 'string') {
         r.body = resp.result as string;
+      } else if (binary && resp.result instanceof ArrayBuffer) {
+        r.data = new Uint8Array((resp.result as ArrayBuffer).slice(0));
+        // 错误时响应体是很短的纯文本错误码
+        if (!r.ok() && r.data.length <= 64) {
+          let text: string = '';
+          for (let i = 0; i < r.data.length; i++) {
+            text += String.fromCharCode(r.data[i]);
+          }
+          r.body = text;
+        }
       }
       return r;
     } finally {

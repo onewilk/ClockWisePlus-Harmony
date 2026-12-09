@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 纯逻辑单元测试：时区偏移 / POSIX 生成与校验、保存前校验、差量提交、RGB565、地址校验。
+# 纯逻辑单元测试：时区偏移 / POSIX 生成与校验、保存前校验、差量提交、RGB565、地址校验、小艺 Skill 参数解析。
 # 用 DevEco 自带的 node 和 typescript 编译后运行，不需要模拟器。
 # 用法：./tools/logic_test.sh
 set -euo pipefail
@@ -14,6 +14,10 @@ mkdir -p "$TMP/model" "$TMP/service"
 mkdir -p "$TMP/common"
 printf '%s\n' 'export function tr(name: string, ...args: string[]): string { return name; }' > "$TMP/common/I18n.ts"
 cp "$ROOT/entry/src/main/ets/model/ClockConfig.ets" "$TMP/model/ClockConfig.ts"
+# 小艺 Skill 的参数解析，依赖表盘列表和 .cwf 编解码
+sed -e 's#\.\./\.\./\.\./src/main/ets/model/#./#' "$ROOT/entry/skills/clockwise-plus-pixel-clock/scripts/SkillArgs.ets" > "$TMP/model/SkillArgs.ts"
+cp "$ROOT/entry/src/main/ets/model/Faces.ets" "$TMP/model/Faces.ts"
+cp "$ROOT/entry/src/main/ets/model/CustomFace.ets" "$TMP/model/CustomFace.ts"
 cp "$ROOT/entry/src/main/ets/service/ConfigDiff.ets" "$TMP/service/ConfigDiff.ts"
 # ClockService 只测纯函数 isValidHost，把 HTTP 依赖替换成空实现
 sed -e "s#import { BusinessError } from '@kit.BasicServicesKit';#interface BusinessError { code: number; message: string; }#" \

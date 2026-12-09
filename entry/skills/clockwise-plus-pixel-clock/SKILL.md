@@ -1,10 +1,11 @@
 ---
 name: clockwise-plus-pixel-clock
 description: >
-  控制「像素时钟」App 连接的 ClockWise Plus 64×64 像素点阵时钟：查看时钟和在线状态，调亮度，
-  设置夜间关屏或超大时钟以及夜间时段，切换自带表盘或「我的表盘」，设置自动换表盘。
-  适用情形：用户提到像素时钟、点阵时钟、ClockWise 时钟、桌上的时钟，要调亮度、换表盘、晚上关屏、看时钟状态。
-  不适用情形：手机闹钟、计时器、系统时间和时区设置、手表或桌面小组件表盘。
+  控制「像素时钟」App 连接的 ClockWise Plus 64×64 像素点阵时钟：查找、添加和管理时钟，查看全部设置，调亮度和亮度方式，
+  设置夜间关屏或超大时钟，改时区、12/24 小时制、屏幕方向等，切换表盘、自动换表盘和轮换范围，读取和修改自定义表盘的样式，
+  管理「我的表盘」，重启时钟。
+  适用情形：用户提到像素时钟、点阵时钟、ClockWise 时钟、桌上的时钟。
+  不适用情形：手机闹钟、计时器、手机自己的时间和时区、手表或桌面小组件表盘。
 metadata:
   clis:
     - name: "ohos-arkTSScript"
@@ -15,29 +16,30 @@ metadata:
 ## 触发场景
 
 当用户要**查看或控制像素时钟**时调用。典型话术：
-- "像素时钟亮度调到 30%"、"时钟太亮了，调暗一点"
-- "晚上 10 点到早上 7 点把时钟关了"、"夜里时钟显示大字"
-- "时钟换成马里奥"、"换成我那个晚霞星空的表盘"、"有哪些表盘"
-- "时钟每小时随机换一个表盘"、"别自动换表盘了"
-- "我的时钟在线吗"、"时钟现在是什么表盘"
+- "时钟亮度调到 30%"、"晚上 10 点到早上 7 点把时钟关了"、"夜里的大字换成琥珀色"
+- "时钟换成马里奥"、"每小时随机换表盘，只在马里奥、吃豆人、皮卡丘里换"
+- "把时钟上自定义表盘的时间改成红色、加点飘雪"、"时钟里现在存的是哪个表盘"
+- "时钟改成东京时间"、"时钟用 12 小时制"、"时钟屏幕倒过来了"
+- "帮我找一下家里的时钟"、"把这台时钟叫书房"、"重启一下时钟"
 
 不调用的情况：
 - "定个 7 点的闹钟"、"倒计时 5 分钟"——手机闹钟和计时器，不是这台时钟。
-- "把手机调亮一点"——手机屏幕亮度，走系统能力。
-- "给时钟配网"、"重启时钟"、"清除时钟 WiFi"——本 Skill 不提供，引导用户在「像素时钟」App 里操作。
+- "把手机调亮一点"、"手机改成东京时间"——手机自身的设置。
+- "给时钟配网"、"用这张照片做个表盘"——要在「像素时钟」App 里操作，引导用户打开 App。
 
 ## 领域知识
 
-- 时钟在用户家的局域网里，由「像素时钟」App 保存过的时钟才能控制；手机和时钟要连同一个 WiFi。
-- 有多台时钟时，不指定就操作最近用过的那台（listClocks 结果里 isDefault 为 true 的那台）。
-- 亮度用百分比 1–100。亮度方式有三种：环境光自动调节（设置的是最亮时的亮度）、按时段调节（设置的是夜间时段以外的亮度）、固定亮度。
-- 夜间策略三种：关闭显示（screen_off）、超大时钟（big_clock）、不处理（none）。夜间时段只在「按时段调节」亮度时生效；设置时段时脚本会自动改成按时段调节，并在 note 里说明。
-- 表盘分两类：自带的 28 个（英文名，如 Super Mario、Pac Man、Pikachu、Nyan Cat，也认常见中文叫法如马里奥、吃豆人、皮卡丘、彩虹猫），和「我的表盘」（用户在 App 里收藏的自定义表盘，名字由用户起）。
+- 时钟在用户家的局域网里，手机和时钟要连同一个 WiFi。App 里保存过的时钟才能控制；一台都没有时先 findClocks 再 addClock。
+- 有多台时钟时，不指定就操作默认那台（最近添加或在 App 里用过的，listClocks 里 isDefault 为 true）。
+- 亮度方式三种：auto 环境光自动调节（亮度百分比是最亮时的亮度）、schedule 按时段调节（夜间时段用夜间亮度等级 1–5，其余时间用亮度百分比）、fixed 固定亮度（夜间策略不生效）。
+- 夜间策略三种：screen_off 关闭显示、big_clock 超大时钟（颜色可改）、none 不处理。夜间时段只在按时段调节时生效。
+- 表盘：自带 28 个（英文名，如 Super Mario、Pac Man、Pikachu，也认马里奥、吃豆人、皮卡丘这样的中文叫法）。28 号 Custom 是自定义表盘，时钟里只存一个，内容是一张照片加时间样式。「我的表盘」是 App 里收藏的自定义表盘，切换过去时会写进 28 号。
+- 自定义表盘要固件 v4.4 以上，读取时钟里保存的表盘要 v4.42 以上（看 getClockStatus 的 customFaceSupported、customFaceReadable）。
 
 ## 工具定义
 
 所有能力都通过 exec 调用 ohos-arkTSScript 执行同一个脚本 `scripts/ClockSkill.ets`，交互方式均为「执行」。
-参数一律是字符串，按 arg1、arg2… 的顺序全部传入；没有的值传空字符串 ""，不要省略。最后一个参数 clock 是时钟名、IP 或芯片编号，不指定时传 ""。
+参数一律是字符串，按 arg1、arg2… 的顺序全部传入；没有的值传空字符串 ""，不要省略。参数「时钟」是时钟名、IP 或芯片编号，不指定传 ""。
 
 ### CLI: ohos-arkTSScript
 - **toolName**: ohos-arkTSScript
@@ -47,44 +49,7 @@ metadata:
 |------|------|------|
 | `exec(command: "ohos-arkTSScript --skillName <skill> --scriptPath <path> --functionName <fn> --args <json>")` | 执行脚本内指定方法 | `exec(command: "ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'listClocks' --args '{}'")` |
 
-下面各场景给出每个 functionName 的具体参数与返回结构。
-
-### 场景1：列出时钟（listClocks）
-
-执行参数（无参数）：
-
-exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'listClocks' --args '{}'
-)
-
-返回 data：`clocks` 数组，每项含 name、ip、online、isDefault，在线时还有 firmware、currentFace。
-
-### 场景2：查看时钟状态（getClockStatus）
-
-exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'getClockStatus' --args '{
-    "arg1": ""
-}'
-)
-
-"args": {"type": "object", "properties": {"arg1": {"type": "string", "description": "时钟名、IP 或芯片编号，不指定传空字符串"}}, "required": ["arg1"]}
-
-返回 data：clock、firmware、currentFace、brightMethod、brightnessPercent、nightPolicy、nightPeriod（如 22:00-07:00）、autoChange、autoInterval、use24h、wifi。
-
-### 场景3：调亮度（setBrightness）
-
-exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'setBrightness' --args '{
-    "arg1": "30",
-    "arg2": ""
-}'
-)
-
-"args": {"type": "object", "properties": {
-  "arg1": {"type": "string", "description": "亮度百分比，1 到 100 的整数，如 \"30\""},
-  "arg2": {"type": "string", "description": "时钟，不指定传空字符串"}
-}, "required": ["arg1", "arg2"]}
-
-返回 data：clock、brightnessPercent（时钟实际生效的值）、brightMethod、note。
-
-### 场景4：夜间策略和时段（setNightPolicy）
+带参数的样例（arg1 到 arg4 全部传，空值传 ""）：
 
 exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'setNightPolicy' --args '{
     "arg1": "screen_off",
@@ -94,53 +59,69 @@ exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --script
 }'
 )
 
-"args": {"type": "object", "properties": {
-  "arg1": {"type": "string", "enum": ["none", "screen_off", "big_clock", ""], "description": "夜间做什么；只改时段时传空字符串"},
-  "arg2": {"type": "string", "description": "夜间开始时间 HH:MM（24 小时制），不改时段传空字符串"},
-  "arg3": {"type": "string", "description": "夜间结束时间 HH:MM，可以跨过 0 点；必须和 arg2 同时给或同时为空"},
-  "arg4": {"type": "string", "description": "时钟，不指定传空字符串"}
-}, "required": ["arg1", "arg2", "arg3", "arg4"]}
+下面各表的「参数」按 arg1、arg2… 顺序列出，类型都是 string、都必传。
 
-返回 data：clock、nightPolicy、nightPeriod、brightMethod、note（例如已改为按时段调节）。
+### 时钟
 
-### 场景5：列出表盘（listFaces）
+| functionName | 参数 | 返回 data |
+|---|---|---|
+| listClocks | 无（args 传 {}） | clocks：name、ip、online、isDefault，在线时有 firmware、currentFace |
+| findClocks | 1 方式：""=云端查找，"lan"=扫描当前网段（约 15 秒） | clocks：ip、chipId、online、firmware、saved（是否已添加）、name；note |
+| addClock | 1 IP，或 findClocks 结果里的 chipId；2 名字（可空） | clock、ip、firmware；添加后成为默认时钟 |
+| renameClock | 1 新名字（1–20 字）；2 时钟 | clock、oldName |
+| removeClock | 1 确认（用户同意后传 "yes"）；2 时钟 | removed。只从 App 里删掉，时钟本身不变 |
+| getClockStatus | 1 时钟 | 全部设置：currentFace、autoChange、autoInterval、rotationFaces、brightMethod、brightnessPercent、nightPolicy、nightPeriod、nightLevel、bigClockColor、lightThresholds、use24h、timezone、ntpServer、ntpAutoRestart、rotation、ledOrder、reversePhase、pageLanguage、firmware、wifi、runtime、customFaceSupported、customFaceReadable |
 
-exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'listFaces' --args '{}'
-)
+### 亮度与夜间
 
-返回 data：`builtIn`（自带表盘的 id 和 name）、`myFaces`（我的表盘名字列表）。
+| functionName | 参数 | 返回 data |
+|---|---|---|
+| setBrightness | 1 百分比 1–100；2 时钟 | brightnessPercent、brightMethod、note |
+| setBrightnessMode | 1 auto / schedule / fixed；2 时钟 | brightMethod、note（现在怎么调） |
+| setNightPolicy | 1 none / screen_off / big_clock（只改时段传 ""）；2 开始 HH:MM；3 结束 HH:MM（2、3 同给或同空，可跨 0 点）；4 时钟 | nightPolicy、nightPeriod、brightMethod、note（给了时段会自动改成按时段调节） |
+| setNightStyle | 1 夜间亮度等级 1–5（1 最暗，不改传 ""）；2 超大时钟颜色（不改传 ""）；3 时钟 | nightLevel、bigClockColor、note |
+| readLightSensor | 1 时钟 | light（光敏读数 0–4095）、darkThreshold、brightThreshold、note |
 
-### 场景6：切换表盘（switchFace）
+### 时间与显示
 
-exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'switchFace' --args '{
-    "arg1": "Super Mario",
-    "arg2": ""
-}'
-)
+| functionName | 参数 | 返回 data |
+|---|---|---|
+| setTimeFormat | 1 "12" / "24"；2 时钟 | use24h |
+| setTimezone | 1 城市或地区（北京、东京、纽约、伦敦、巴黎、悉尼…）、UTC 偏移（+8、UTC+5:30、东八区）或 POSIX 串；2 时钟 | timezone、note（含夏令时的地区会自动切换） |
+| setRotation | 1 0 / 90 / 180 / 270（"倒过来"=180）；2 时钟 | rotation |
+| setAdvanced | 1 名称；2 值；3 时钟。名称见下 | 这几项的当前值 |
 
-"args": {"type": "object", "properties": {
-  "arg1": {"type": "string", "description": "表盘名或编号：自带表盘的英文名/中文叫法/1–28，或「我的表盘」里的名字"},
-  "arg2": {"type": "string", "description": "时钟，不指定传空字符串"}
-}, "required": ["arg1", "arg2"]}
+setAdvanced 的名称：ntp_server 校时服务器（域名，或 阿里云 / 腾讯 / 微软）、ntp_restart 校时连续失败自动重启（on / off）、led_order 颜色通道 RGB / RBG / GBR、reverse_phase 反转相位（on / off）、page_language 时钟网页语言 zh / en、light_thresholds 自动亮度阈值「暗-亮」（暗 1–300、亮 800–4095，如 30-2000）。
 
-先在「我的表盘」里按名字找，找不到再找自带表盘。返回 data：clock、face、source（我的表盘 / 自带表盘 / 自定义表盘）、note。
+### 表盘
 
-### 场景7：自动换表盘（setAutoChange）
+| functionName | 参数 | 返回 data |
+|---|---|---|
+| listFaces | 无 | builtIn（id、name）、myFaces（我的表盘名字） |
+| switchFace | 1 表盘名或编号（自带表盘英文名 / 中文叫法 / 1–28，或我的表盘名字）；2 时钟 | face、source、note。先在我的表盘里找，再找自带表盘 |
+| setAutoChange | 1 off / order / random；2 间隔分钟（0=每天 0 点，或 10–1440 内 10 的倍数；不改传 ""）；3 时钟 | autoChange、interval、rotationFaces |
+| setFaceRotation | 1 all / only / add / remove；2 自带表盘名单，用顿号或逗号分隔（all 时传 ""）；3 时钟 | rotationFaces、note。至少留 2 个 |
+| readCustomFace | 1 另存进我的表盘的名字（不存传 ""）；2 时钟 | hasFace、showing（时钟正在显示它）、inMyFaces、savedAs、legacy、style |
+| styleCustomFace | 1 改哪个（""=时钟里保存的，或我的表盘名字）；2 改动，写法见下；3 另存为的名字（可空）；4 时钟 | face、changes、style、note |
+| resetCustomFace | 1 确认 "yes"；2 时钟 | backup（原表盘没收藏过时，先收进我的表盘用的名字） |
+| renameMyFace | 1 表盘名；2 新名字 | face、oldName |
+| deleteMyFace | 1 表盘名；2 确认 "yes" | deleted |
 
-exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'setAutoChange' --args '{
-    "arg1": "random",
-    "arg2": "60",
-    "arg3": ""
-}'
-)
+styleCustomFace 的改动写成 `名称=值`，多项用分号隔开，如 `color=红色;animation=飘雪;position=上`。背景照片不变。
+- font 字体：Picopixel 像素、FreeSans 粗体、Atari 街机、像素 8 pt、像素 7 pt、变形金刚数字、FreeSans 粗斜体、经典点阵
+- color 时间颜色（default=默认白色）、backingColor 底板颜色（auto=自动）、animationColor 动画颜色（default=默认）：颜色名（白、黑、红、橙、琥珀、黄、绿、薄荷绿、青、天蓝、蓝、紫、淡紫、粉、灰）或 #RRGGBB
+- layout 布局：一行 / 两行；backing 底板：大 / 小 / 关闭
+- animation 动画：无、星光、飘雪、边缘流光、流星、水波、极光、像素爱心
+- position 位置：上、中、下、左上、右上、左下、右下，或 x,y（时间中心，0–63）
 
-"args": {"type": "object", "properties": {
-  "arg1": {"type": "string", "enum": ["off", "order", "random"], "description": "关闭 / 按顺序 / 随机"},
-  "arg2": {"type": "string", "description": "间隔分钟：0 表示每天 0 点换，或 10 到 1440 之间 10 的倍数；不改间隔传空字符串"},
-  "arg3": {"type": "string", "description": "时钟，不指定传空字符串"}
-}, "required": ["arg1", "arg2", "arg3"]}
+改完立即应用到时钟。被改的表盘在我的表盘里时原地更新它，第 3 个参数给了名字就另存一份。时钟按 RGB565 显示，读回的颜色值会和请求的略有差异。
 
-返回 data：clock、autoChange、interval。
+### 维护
+
+| functionName | 参数 | 返回 data |
+|---|---|---|
+| restartClock | 1 确认 "yes"；2 时钟 | restarting、note |
+| eraseClockWifi | 1 确认 "yes"；2 时钟 | erased、note（时钟断网，要在 App 里重新配网） |
 
 ### 执行返回值
 
@@ -159,7 +140,7 @@ exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --script
     "type": {"type": "string", "const": "result"},
     "status": {"type": "string", "enum": ["success", "failed"]},
     "data": {"type": "object"},
-    "errCode": {"type": "string", "enum": ["ERR_INVALID_PARAMS", "ERR_NO_CLOCK", "ERR_CLOCK_NOT_FOUND", "ERR_OFFLINE", "ERR_NOT_FOUND", "ERR_UNSUPPORTED", "ERR_CLOCK_REJECTED", "ERR_INTERNAL"]},
+    "errCode": {"type": "string", "enum": ["ERR_INVALID_PARAMS", "ERR_NO_CLOCK", "ERR_CLOCK_NOT_FOUND", "ERR_OFFLINE", "ERR_NOT_FOUND", "ERR_UNSUPPORTED", "ERR_CLOCK_REJECTED", "ERR_NEED_CONFIRM", "ERR_INTERNAL"]},
     "errMsg": {"type": "string", "minLength": 1},
     "suggestion": {"type": "string", "minLength": 1}
   },
@@ -169,54 +150,76 @@ exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --script
   ]
 }
 
-errCode 含义：ERR_NO_CLOCK 没有保存过时钟；ERR_CLOCK_NOT_FOUND 指定的时钟不存在；ERR_OFFLINE 连不上时钟；ERR_NOT_FOUND 没有这个表盘；ERR_UNSUPPORTED 固件太旧；ERR_CLOCK_REJECTED 时钟拒绝了表盘文件；ERR_INVALID_PARAMS 参数不对；ERR_INTERNAL 其他错误。
+errCode 含义：ERR_NO_CLOCK 没有保存过时钟；ERR_CLOCK_NOT_FOUND 指定的时钟不存在；ERR_OFFLINE 连不上时钟；ERR_NOT_FOUND 没有这个表盘；ERR_UNSUPPORTED 固件太旧或旧格式表盘；ERR_CLOCK_REJECTED 时钟拒绝了表盘文件；ERR_NEED_CONFIRM 需要用户确认；ERR_INVALID_PARAMS 参数不对；ERR_INTERNAL 其他错误。
 
 ## 经验攻略
 
 | 用户输入 | 调用能力 | 要点 |
 |---|---|---|
 | 时钟亮度调到一半 | setBrightness("50", "") | "一半"→50 |
-| 时钟太亮了 / 调暗一点 | getClockStatus("") → setBrightness | 先读当前 brightnessPercent，调暗约 20 个百分点，最低 5 |
+| 时钟太亮了 / 调暗一点 | getClockStatus → setBrightness | 先读 brightnessPercent，调暗约 20 个百分点，最低 5 |
 | 晚上 11 点到早上 7 点关屏 | setNightPolicy("screen_off", "23:00", "07:00", "") | 时段跨 0 点是正常的 |
-| 夜里显示大字 | setNightPolicy("big_clock", "", "", "") | 只改策略、不改时段 |
-| 时钟换成马里奥 | switchFace("马里奥", "") | 中文叫法直接传，脚本会匹配 |
+| 夜里显示大字，换成琥珀色 | setNightPolicy("big_clock", "", "", "") → setNightStyle("", "琥珀", "") | |
+| 白天别那么暗 / 一直这么亮 | setBrightnessMode("fixed", "") | 固定亮度后夜间策略不生效，要说明 |
+| 时钟换成马里奥 | switchFace("马里奥", "") | 中文叫法直接传 |
 | 换成我做的晚霞那个表盘 | switchFace("晚霞", "") | 没把握时先 listFaces 看 myFaces |
-| 给我的时钟换个表盘（没说是哪个） | listFaces() → 让用户选 | 先列出「我的表盘」和几个自带表盘，给 1–3 个候选问用户，不要只回一句「想换成哪个表盘」 |
-| 每小时随机换表盘 | setAutoChange("random", "60", "") | "每小时"→60 |
+| 每小时随机换，只在马里奥、吃豆人、皮卡丘里换 | setAutoChange("random", "60", "") → setFaceRotation("only", "马里奥、吃豆人、皮卡丘", "") | |
 | 不要自动换表盘了 | setAutoChange("off", "", "") | |
+| 自定义表盘的时间改成红色、加飘雪 | readCustomFace("", "") → styleCustomFace("", "color=红色;animation=飘雪", "", "") | 先确认时钟里有表盘且不是旧格式 |
+| 时钟改成纽约时间 | setTimezone("纽约", "") | 会自动处理夏令时 |
+| 时钟屏幕是倒的 | setRotation("180", "") | 已经是 180 就改回 0 |
 | 书房那台时钟换成 Pikachu | switchFace("Pikachu", "书房") | 时钟名放最后一个参数 |
+| 帮我找一下时钟 | findClocks("") | 没找到再 findClocks("lan") |
 
 ## 操作规程（SOP）
 
 ### SOP-1：多台时钟时选择目标
 用户没说是哪台 → 用默认那台，回复里带上时钟名
   ↓
-用户说的时钟名返回 ERR_CLOCK_NOT_FOUND → 把 suggestion 里列出的已保存时钟告诉用户，请他选择 ← [确认门]
+返回 ERR_CLOCK_NOT_FOUND → 把 suggestion 里列出的已保存时钟告诉用户，请他选择 ← [确认门]
 
-### SOP-2：表盘名匹配不到
-switchFace 返回 ERR_NOT_FOUND
+### SOP-2：表盘名匹配不到或用户没说换哪个
+switchFace 返回 ERR_NOT_FOUND，或用户只说「换个表盘」
   ↓
-调用 listFaces，从 builtIn 和 myFaces 里挑最接近的 1–3 个问用户 ← [确认门]，不要自己猜一个直接换
+调用 listFaces，从 myFaces 挑最多 2 个、builtIn 挑最多 2 个作为候选问用户 ← [确认门]，不要自己猜一个直接换
 
-### SOP-3：用户没说要换哪个表盘
-用户只说「换个表盘」「换一个」
+### SOP-3：还没有时钟（ERR_NO_CLOCK）
+findClocks("") → 没找到再 findClocks("lan")
   ↓
-先调用 listFaces，从 myFaces 里挑最多 2 个、builtIn 里挑最多 2 个作为候选，问用户选哪个 ← [确认门]
+只找到 1 台 saved 为 false 的 → addClock 并告诉用户；找到多台 → 列出 IP 和芯片编号请用户选 ← [确认门]
   ↓
-用户选定后再 switchFace，不要自己直接换
+都找不到 → 请用户报时钟开机时屏幕上显示的 IP，再 addClock
+
+### SOP-4：需要确认的操作
+removeClock、resetCustomFace、deleteMyFace、restartClock、eraseClockWifi
+  ↓
+确认参数先传 ""，返回 ERR_NEED_CONFIRM 后，把 suggestion 原样问用户 ← [确认门]
+  ↓
+用户明确同意后，同样的参数把确认改成 "yes" 再调一次；用户没同意就结束
+
+### SOP-5：改自定义表盘样式
+readCustomFace → hasFace 为 false：告诉用户先在「像素时钟」App 里用照片做一个；legacy 为 true：旧格式不能改
+  ↓
+styleCustomFace，回复里说 changes 里改了什么
 
 ## 安全红线
 
 1. 禁止编造执行结果，必须以脚本返回为准；失败时用 suggestion 回复用户。
-2. 不提供重启、清除 WiFi、配网、恢复默认表盘；用户要求时引导到「像素时钟」App。
-3. 回复中不要出现 errCode、arg1 这类内部字段。
-4. 只把 brightnessPercent、nightPeriod 等时钟读回的值告诉用户，不要报用户请求的值。
+2. removeClock、resetCustomFace、deleteMyFace、restartClock、eraseClockWifi 必须用户明确同意后才传 "yes"，不能自己补上确认。
+3. eraseClockWifi 只在用户明确要求清除时钟 WiFi 或重新配网时使用；清除后时钟会断网，Skill 无法帮它重新联网。
+4. setAdvanced 的 led_order、reverse_phase 只在用户反映颜色不对、画面闪烁错位并要求修改时使用。
+5. 不提供配网和用照片制作表盘，用户要求时引导到「像素时钟」App。
+6. 回复中不要出现 errCode、arg1、functionName 这类内部字段。
+7. 只把时钟读回的值告诉用户，不要报用户请求的值。
 
 ## 与人协作
 
 | 场景 | 策略 | 范例 |
 |---|---|---|
 | 没说亮度数值（"调亮点"） | 先读状态，增减约 20 个百分点，不追问 | 当前 30% → 50% |
-| 只说"晚上关屏"没给时间 | 只改策略（arg2、arg3 传空），回复里说明夜间时段并问要不要改 | "已设为夜间关屏，当前夜间时段 22:00-08:00" |
+| 只说"晚上关屏"没给时间 | 只改策略（时段传 ""），回复里说明当前夜间时段并问要不要改 | "已设为夜间关屏，当前夜间时段 22:00-08:00" |
 | 时段只给了一头（"11 点以后关屏"） | 追问结束时间 | "到早上几点恢复？" |
-| ERR_NO_CLOCK / ERR_OFFLINE | 直接转述 suggestion，不重试 | |
+| 只说"改个颜色"没说改哪里 | 追问是时间文字、底板还是动画 | |
+| ERR_NO_CLOCK | 按 SOP-3 找时钟 | |
+| ERR_OFFLINE | 直接转述 suggestion，不重试 | |
+| ERR_NEED_CONFIRM | 按 SOP-4 问用户 | |

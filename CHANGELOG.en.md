@@ -1,0 +1,30 @@
+# Changelog
+
+[简体中文](CHANGELOG.md)
+
+## 1.0.1 — Unreleased
+
+### New
+
+- **Reading the face back from the clock** (firmware v4.42 or later): face 28 (Custom) in the Faces tab of clock settings, the current face card and the top of the custom face page now show the custom face actually saved on the clock instead of a fixed preview image. It is read fresh each time the page opens and never cached on the device, so faces changed from the clock's web page or mini program show up too. With firmware older than v4.42, the preview image is shown as before.
+- **Read from clock**: the custom face page has a new "Read from clock" button. It opens the face saved on the clock in the preview sheet, where you can keep it in My Faces, edit it or share it. When that face is already in My Faces, the top card shows its name.
+- **The Celia Skill now covers the whole app** except Wi-Fi setup and making faces from photos. It has 26 abilities, up from 7:
+  - Clocks: find (cloud search or LAN scan), add, rename, remove from the app, and view every setting;
+  - Settings: brightness and brightness mode, night mode and night hours, night brightness level, big clock color, light sensor reading, 12/24-hour time, time zone (city names, "东八区", UTC offsets and POSIX rules), screen orientation, plus time server, color channel order, phase, the clock web page's language and the auto brightness thresholds;
+  - Faces: switch, auto change, rotation list, read the custom face saved on the clock, change its font, colors, layout, backing, effect and position (optionally saved as a copy), restore the default (a face not yet in My Faces is kept there first), and rename or delete faces in My Faces;
+  - Maintenance: restart and clear Wi-Fi.
+
+  Deleting, restoring the default, restarting and clearing Wi-Fi only happen after the user confirms. The Skill has to be imported on the Xiaoyi open platform before use, and its text is Chinese only.
+
+### Improved
+
+- Faces that use the legacy font 8 (FreeSans 20 pt) are treated as legacy faces: only the photo is previewed and the time style can't be edited, the same as in the clock's own face maker. Before, the font was silently swapped for the first one.
+
+### Development
+
+- Debug builds can call Skill methods directly without Celia; results go to the hilog tag `ClockSkill`. See technical note 12 in the README. Release builds ignore this.
+- The Skill's parameter parsing (time zones, colors, face names, face styles and so on) lives in `entry/skills/clockwise-plus-pixel-clock/scripts/SkillArgs.ets`, with unit tests in `tools/logic_test.sh`.
+
+## 1.0.0 — 2026-12-09
+
+The first release, on [AppGallery](https://appgallery.huawei.com/app/detail?id=wilk.cp.next) for phones, tablets and PCs/2-in-1s: Wi-Fi setup, finding clocks, every setting, switching between the 28 faces and changing them automatically, a native custom face editor, My Faces, sending and receiving `.cwf` files, two-column layouts on tablets and PCs, and an English and Chinese interface. See the [README](README.en.md) for details.

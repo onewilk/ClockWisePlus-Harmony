@@ -7,7 +7,8 @@ import { image } from '@kit.ImageKit';
 import { CwfPainter, faceThumbnail, facePixelMap } from '../common/CwfPainter';
 import { FaceLibrary, LibraryFace } from '../service/FaceLibrary';
 import { ClockService } from '../service/ClockService';
-import { CustomFaceService, SlotResult } from '../service/CustomFaceService';
+import { CustomFaceService, SlotResult, CUSTOM_FACE_MIN_VERSION, firmwareAtLeast } from '../service/CustomFaceService';
+import { SlotFace } from '../common/SlotFace';
 import { ClockConfig, SetField } from '../model/ClockConfig';
 import { CUSTOM_FACE_ID, faceTitle } from '../model/Faces';
 import { DecodedFace, decodeFace, renderFace } from '../model/CustomFace';
@@ -18,8 +19,7 @@ import { tr } from '../common/I18n';
 const LIBRARY_TILE_W: number = 140;
 const LIBRARY_MIN_COLUMNS: number = 3;
 const LIBRARY_MAX_COLUMNS: number = 8;
-/** 固件 v4.4 起提供 28 号自定义表盘 */
-const MIN_VERSION: number = 4.4;
+const MIN_VERSION: number = CUSTOM_FACE_MIN_VERSION;
 const PREVIEW_SIZE: number = 192;
 const FRAME_MS: number = 60;
 
@@ -27,6 +27,7 @@ const FRAME_MS: number = 60;
  * 自定义表盘（28 号 Custom 表盘）：我的表盘、制作、导入 .cwf、恢复默认、切换到自定义表盘，全部原生实现。
  * 从其他应用分享或打开的 .cwf 也会进到这里（参数 file）。
  * 导入的文件和「我的表盘」里的表盘都在同一个半屏弹窗里预览和操作；应用到时钟时自动收进「我的表盘」。
+ * 固件 v4.42 起能读回时钟保存的表盘：顶部卡片显示它的缩略图，「从时钟读取」在同一个弹窗里打开它。
  */
 @Entry
 @Component
@@ -60,6 +61,14 @@ struct CustomFacePage {
   @State libraryColumns: number = LIBRARY_MIN_COLUMNS;
   /** 宽屏（平板横屏、PC）时两栏：左边操作，右边「我的表盘」 */
   @State wide: boolean = false;
+  /** 弹窗里的表盘是从时钟读回来的 */
+  @State sheetFromClock: boolean = false;
+  @State readingSlot: boolean = false;
+  /** 时钟里保存的表盘换了以后自增，让缩略图刷新 */
+  @State slotRev: number = 0;
+  /** 顶部卡片里关于时钟所存表盘的一行说明 */
+  @State slotLine: string = '';
+  private slot: SlotFace | null = null;
   private thumbs: Map<string, image.PixelMap> = new Map<string, image.PixelMap>();
   private imported: DecodedFace | null = null;
   private shownOnce: boolean = false;
@@ -119,6 +128,10 @@ struct CustomFacePage {
     this.stopLoop();
     this.painter.release();
     this.releaseThumbs();
+    if (this.slot !== null) {
+      this.slot.release();
+      this.slot = null;
+    }
   }
 
   // ---- 我的表盘 ----
@@ -142,6 +155,7 @@ struct CustomFacePage {
     }
     this.faces = list;
     this.thumbRev++;
+    this.slotLine = this.slotText();
   }
 
   private thumbOf(id: string): image.PixelMap | undefined {
@@ -181,8 +195,9 @@ struct CustomFacePage {
     }
   }
 
-  private showFace(decoded: DecodedFace, name: string, faceId: string): void {
+  private showFace(decoded: DecodedFace, name: string, faceId: string, fromClock: boolean = false): void {
     this.imported = decoded;
+    this.sheetFromClock = fromClock;
     this.importName = name;
     this.sheetFaceId = faceId;
     this.renaming = false;
@@ -276,6 +291,85 @@ struct CustomFacePage {
     } finally {
       this.loading = false;
     }
+    await this.refreshSlot();
+  }
+
+  // ---- 时钟里保存的表盘 ----
+
+  private setSlot(s: SlotFace | null): void {
+    if (this.slot !== null && this.slot !== s) {
+      this.slot.release();
+    }
+    this.slot = s;
+    this.slotLine = this.slotText();
+    this.slotRev++;
+  }
+
+  /** 进页面、从编辑器回来时现读一次；连不上时保留原来的缩略图 */
+  private async refreshSlot(): Promise<void> {
+    if (!this.canWrite()) {
+      this.setSlot(null);
+      return;
+    }
+    const s: SlotFace = await SlotFace.read(this.ip, this.version);
+    if (s.code === 'failed') {
+      s.release();
+      return;
+    }
+    this.setSlot(s);
+  }
+
+  private slotText(): string {
+    if (this.slot === null) {
+      return '';
+    }
+    if (this.slot.ok()) {
+      const same: LibraryFace | null = FaceLibrary.findSame((this.slot.decoded as DecodedFace).raw);
+      return same !== null ? tr('face_slot_saved_as', same.name) : '';
+    }
+    return this.slot.code === 'read_empty' ? this.slot.message() : '';
+  }
+
+  /** 和时钟编辑器的「从时钟读取」一样：读回时钟保存的表盘，在弹窗里预览、编辑、收藏、分享 */
+  private async readFromClock(): Promise<void> {
+    if (this.readingSlot || !this.canWrite()) {
+      return;
+    }
+    this.readingSlot = true;
+    const s: SlotFace = await SlotFace.read(this.ip, this.version);
+    this.readingSlot = false;
+    if (s.code === 'failed') {
+      s.release();
+      this.toast(s.message());
+      return;
+    }
+    this.setSlot(s);
+    if (!s.ok()) {
+      this.toast(s.message());
+      return;
+    }
+    const decoded: DecodedFace = s.decoded as DecodedFace;
+    const same: LibraryFace | null = FaceLibrary.findSame(decoded.raw);
+    if (same !== null) {
+      this.showFace(decoded, same.name, same.id, true);
+    } else {
+      this.showFace(decoded, tr('face_from_clock'), '', true);
+    }
+  }
+
+  @Builder
+  slotCover(size: number) {
+    if (this.slotRev >= 0 && this.slot !== null && this.slot.pixelMap !== null) {
+      Image(this.slot.pixelMap as image.PixelMap)
+        .width(size)
+        .aspectRatio(1)
+        .objectFit(ImageFit.Fill)
+        .interpolation(ImageInterpolation.None)
+        .borderRadius(12)
+        .backgroundColor('#000000')
+    } else {
+      FaceCover({ faceId: CUSTOM_FACE_ID, coverSize: size })
+    }
   }
 
   private connected(): boolean {
@@ -284,8 +378,7 @@ struct CustomFacePage {
 
   /** 版本号解析不了时按支持处理，交给时钟判断 */
   private supported(): boolean {
-    const v: number = Number.parseFloat(this.version);
-    return Number.isNaN(v) || v >= MIN_VERSION;
+    return firmwareAtLeast(this.version, MIN_VERSION);
   }
 
   private canWrite(): boolean {
@@ -355,6 +448,7 @@ struct CustomFacePage {
     this.status = '';
     this.statusOk = false;
     this.sheetFaceId = '';
+    this.sheetFromClock = false;
     this.ready = false;
   }
 
@@ -362,10 +456,11 @@ struct CustomFacePage {
     if (this.imported === null || this.applying) {
       return;
     }
+    const face: DecodedFace = this.imported;
     this.applying = true;
     this.status = tr('face_saving_to_clock');
     // 导入的文件原样上传，不重新编码
-    const r: SlotResult = await CustomFaceService.apply(this.ip, this.imported.raw);
+    const r: SlotResult = await CustomFaceService.apply(this.ip, face.raw);
     this.applying = false;
     this.status = r.message();
     this.statusOk = r.ok;
@@ -374,6 +469,7 @@ struct CustomFacePage {
       this.lastResult = r.message();
       // 应用过的表盘收进「我的表盘」，收起弹窗；之后可以在「我的表盘」里再打开
       this.saveToLibrary();
+      this.setSlot(SlotFace.fromDecoded(face));
       this.showSheet = false;
       this.toast(r.message());
     }
@@ -441,6 +537,7 @@ struct CustomFacePage {
     this.resetStatus = r.message();
     if (r.ok) {
       this.lastResult = '';
+      this.setSlot(new SlotFace('read_empty'));
     }
     this.toast(r.message());
   }
@@ -479,7 +576,7 @@ struct CustomFacePage {
     Card({ title: tr('face_slot_title'), subtitle: this.version.length > 0 ? tr('common_fw_version', String(this.version)) : '' }) {
       Column({ space: 12 }) {
         Row({ space: 14 }) {
-          FaceCover({ faceId: CUSTOM_FACE_ID, coverSize: 88 })
+          this.slotCover(88)
           Column({ space: 6 }) {
             Text(this.statusText())
               .fontSize(14)
@@ -491,6 +588,9 @@ struct CustomFacePage {
               .lineHeight(16)
             if (this.lastResult.length > 0) {
               Text(this.lastResult).fontSize(11).fontColor(T.green).lineHeight(16)
+            }
+            if (this.slotLine.length > 0) {
+              Text(this.slotLine).fontSize(11).fontColor(T.sub).lineHeight(16)
             }
           }
           .alignItems(HorizontalAlign.Start)
@@ -514,6 +614,14 @@ struct CustomFacePage {
               this.useCustomFace();
             }
           })
+          if (this.supported()) {
+            GhostButton({
+              text: this.readingSlot ? tr('face_reading_from_clock') : tr('face_read_from_clock'),
+              onTap: () => {
+                this.readFromClock();
+              }
+            })
+          }
         }
       }
       .width('100%')
@@ -870,7 +978,10 @@ struct CustomFacePage {
       height: SheetSize.FIT_CONTENT,
       // 宽屏居中弹出，窄屏从底部弹出
       preferType: this.wide ? SheetType.CENTER : SheetType.BOTTOM,
-      title: { title: this.sheetFaceId.length > 0 ? tr('face_library') : tr('face_import_sheet') },
+      title: {
+        title: this.sheetFaceId.length > 0 ? tr('face_library') :
+          (this.sheetFromClock ? tr('face_from_clock') : tr('face_import_sheet'))
+      },
       backgroundColor: T.card,
       dragBar: true,
       showClose: true,

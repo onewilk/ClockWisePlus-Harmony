@@ -1,4 +1,5 @@
 import { BusinessError } from '@kit.BasicServicesKit';
+import { image } from '@kit.ImageKit';
 import {
   T, Card, AppBar, InfoRow, ToggleRow, Segmented, SliderRow, PrimaryButton, GhostButton, Dot, Chip
 } from '../components/UI';
@@ -8,7 +9,8 @@ import { ClockConfig, SetField } from '../model/ClockConfig';
 import { ClockService } from '../service/ClockService';
 import { ConfigDiff } from '../service/ConfigDiff';
 import { DeviceStore, SavedDevice } from '../service/DeviceStore';
-import { FACES, FaceInfo, findFace, faceTitle } from '../model/Faces';
+import { CUSTOM_FACE_ID, FACES, FaceInfo, findFace, faceTitle } from '../model/Faces';
+import { SlotFace } from '../common/SlotFace';
 import { IpParam, FaceFileParam, TAB_CONFIG, TAB_FACES, TAB_MAINTAIN } from '../model/Route';
 import { tr } from '../common/I18n';
 
@@ -38,7 +40,8 @@ const ON_COMMIT: number = -1;
 
 /**
  * 时钟设置，分三个标签，所有改动都立即写入时钟，没有「保存」按钮：
- *   表盘：当前表盘、自定义表盘入口、自动换表盘、全部表盘（切换 / 轮换范围）
+ *   表盘：当前表盘、自定义表盘入口、自动换表盘、全部表盘（切换 / 轮换范围）；
+ *         固件 v4.42 起 28 号 Custom 显示时钟里实际保存的表盘（每次进页面现读，不缓存）
  *   配置：亮度、夜间策略、时间、时区、LED 屏幕。滑块松手后写入，文本框失焦或回车后写入；
  *         写入后回读，时钟修正过的值以读回的为准
  *   维护：设备信息、更新日志、重启、清除 WiFi
@@ -64,6 +67,11 @@ struct ConfigPage {
   @State faceColumns: string = '1fr 1fr 1fr';
   /** 宽屏（平板横屏、PC）时各标签改成两栏 */
   @State wide: boolean = false;
+  /** 28 号表盘的缩略图换了以后自增 */
+  @State slotRev: number = 0;
+  /** 时钟 28 号槽位里保存的表盘，没有或读不到时为 null，显示自带预览图 */
+  private slot: SlotFace | null = null;
+  private slotReading: boolean = false;
   private tabsCtl: TabsController = new TabsController();
   private shownOnce: boolean = false;
   private flushTimer: number = -1;
@@ -140,8 +148,50 @@ struct ConfigPage {
       this.orig = c.copy();
       this.error = '';
       this.rememberVersion(c);
+      this.refreshSlot(c.version);
     } catch (e) {
       // 还是连不上，保持离线界面
+    }
+  }
+
+  /** 读回 28 号槽位的表盘做缩略图；连不上时保留原来的 */
+  private async refreshSlot(version: string): Promise<void> {
+    if (this.slotReading) {
+      return;
+    }
+    this.slotReading = true;
+    try {
+      const s: SlotFace = await SlotFace.read(this.ip, version);
+      if (s.code === 'failed') {
+        s.release();
+        return;
+      }
+      if (this.slot !== null) {
+        this.slot.release();
+      }
+      this.slot = s.pixelMap !== null ? s : null;
+      if (this.slot === null) {
+        s.release();
+      }
+      this.slotRev++;
+    } finally {
+      this.slotReading = false;
+    }
+  }
+
+  /** 表盘封面；28 号有时钟里保存的表盘时显示它 */
+  @Builder
+  faceImage(id: number, size: number, fill: boolean) {
+    if (id === CUSTOM_FACE_ID && this.slotRev >= 0 && this.slot !== null && this.slot.pixelMap !== null) {
+      Image(this.slot.pixelMap as image.PixelMap)
+        .width(fill ? '100%' : size)
+        .aspectRatio(1)
+        .objectFit(ImageFit.Fill)
+        .interpolation(ImageInterpolation.None)
+        .borderRadius(12)
+        .backgroundColor('#000000')
+    } else {
+      FaceCover({ faceId: id, coverSize: size, fill: fill })
     }
   }
 
@@ -158,6 +208,10 @@ struct ConfigPage {
     this.flushNow();
     if (this.hintTimer >= 0) {
       clearTimeout(this.hintTimer);
+    }
+    if (this.slot !== null) {
+      this.slot.release();
+      this.slot = null;
     }
   }
 
@@ -179,6 +233,7 @@ struct ConfigPage {
       this.cfg = c.copy();
       this.orig = c.copy();
       this.rememberVersion(c);
+      this.refreshSlot(c.version);
     } catch (e) {
       this.error = ClockService.errorText(e as BusinessError);
     } finally {
@@ -194,6 +249,8 @@ struct ConfigPage {
   private async syncFromDevice(): Promise<void> {
     try {
       const c: ClockConfig = await ClockService.fetchConfig(this.ip);
+      // 从自定义表盘页回来时，28 号表盘可能换过
+      this.refreshSlot(c.version);
       if (!this.hasPending() && !this.saving) {
         this.cfg = c.copy();
         this.orig = c.copy();
@@ -1013,7 +1070,7 @@ struct ConfigPage {
   currentFaceCard() {
     Card({ title: tr('cfg_current_face'), subtitle: tr('cfg_tap_to_switch') }) {
       Row({ space: 14 }) {
-        FaceCover({ faceId: this.orig.clockFace, coverSize: 80 })
+        this.faceImage(this.orig.clockFace, 80, false)
         Column({ space: 5 }) {
           Text(faceTitle(this.orig.clockFace))
             .fontSize(17)
@@ -1094,7 +1151,7 @@ struct ConfigPage {
   faceCell(f: FaceInfo) {
     Column({ space: 6 }) {
       Stack({ alignContent: Alignment.TopEnd }) {
-        FaceCover({ faceId: f.id, fill: true })
+        this.faceImage(f.id, 72, true)
 
         if (this.isCurrent(f.id)) {
           Text(tr('cfg_current_badge'))
@@ -1167,7 +1224,7 @@ struct ConfigPage {
           GridItem() {
             this.faceCell(f)
           }
-        }, (f: FaceInfo) => `${f.id}`)
+        }, (f: FaceInfo) => f.id === CUSTOM_FACE_ID ? `${f.id}_${this.slotRev}` : `${f.id}`)
       }
       .columnsTemplate(this.faceColumns)
       .columnsGap(10)

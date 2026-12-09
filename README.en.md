@@ -4,7 +4,7 @@
 
 A native HarmonyOS client (Stage model / ArkTS) for the [ClockWise Plus](https://topyuan.top/clock/) 64×64 pixel clock. Out of the box, you set the clock up by opening its LAN IP in a browser and filling in web forms. This app turns Wi-Fi setup, finding clocks, changing settings, switching faces and making custom faces into native screens that are ready to use.
 
-**Get it**: [AppGallery](https://appgallery.huawei.com/app/detail?id=wilk.cp.next) (phones, tablets and PCs/2-in-1s)
+**Get it**: [AppGallery](https://appgallery.huawei.com/app/detail?id=wilk.cp.next) (phones, tablets and PCs/2-in-1s) · **Changelog**: [CHANGELOG.en.md](CHANGELOG.en.md)
 
 > This is an independent third-party open-source client. It is not affiliated with the author of the ClockWise Plus firmware or with the upstream ClockWise project. The clock firmware and the cloud search service are provided by the ClockWise Plus project.
 
@@ -55,9 +55,11 @@ These screenshots were taken on emulators connected to a simulated clock on the 
   - Native editor: pick a photo, drag to crop and pinch to zoom; set the time's position, layout, font (8 to choose from), colors, backing and one of 7 effects. The animated preview matches the clock pixel for pixel.
   - My Faces: faces you apply or save are kept on the device, so you can switch back to them, edit, rename, share or delete them any time.
   - `.cwf` face files: open them from Files with "Open with", or share them from a chat app to Pixel Clock; send a face to friends through the system share sheet. The files also work with the face maker on the clock's own web page.
+  - Reading the face back from the clock (firmware v4.42 or later): face 28 in clock settings and on the custom face page shows the face actually saved on the clock, and "Read from clock" opens it in the preview sheet so you can keep, edit or share it. It is read fresh each time the page opens, never cached on the device.
 - **Works without a clock**: face previews still show, and switching options are greyed out with the reason. Custom faces (My Faces, creating, importing, sharing) don't need a clock.
 - **Tablets and PCs**: when the content area is 840vp or wider (tablets in landscape, PC windows), the home screen, clock settings, custom face, editor and about pages switch to two columns, and back to one when the window gets narrower. On PCs, clickable items highlight when the mouse hovers over them.
 - **Clock web page as a fallback**: "Web" on a clock card on the home screen opens the clock's own settings page inside the app, so new firmware features are still reachable before the app supports them.
+- **Celia Skill** (`entry/skills/clockwise-plus-pixel-clock`): control the clock by talking or typing to Celia (Xiaoyi). It covers everything in the app except Wi-Fi setup and making faces from photos: finding and adding clocks, every setting, switching faces and the rotation list, reading and restyling the custom face, managing My Faces, and restarting. Restarting, clearing Wi-Fi and deleting only happen after the user confirms. The Skill has to be imported on the Xiaoyi open platform before use, and its text is Chinese only.
 - **English and Chinese**: Simplified Chinese when the system language is Chinese, English for any other language. There is no language switch inside the app; if you change the system language while the app is open, the app follows.
 - **Clocks online worldwide**: "Help & about" links to a map of running clocks around the world (provided by the firmware author).
 
@@ -83,12 +85,15 @@ python3 tools/make_icon.py                                # regenerates the laye
 
 ```
 entry/src/main/ets/
-├── entryability/EntryAbility.ets   # startup; receives .cwf files opened or shared from other apps
+├── entryability/
+│   ├── EntryAbility.ets       # startup; receives .cwf files opened or shared from other apps
+│   └── SkillDebug.ets         # debug builds only: call the Skill without Celia (see technical note 12)
 ├── common/
 │   ├── I18n.ets               # UI text: tr('key', args...), reads the English and Chinese strings in resources
 │   ├── Ui.ets                 # toasts / navigation / in-app web pages, all through UIContext
 │   ├── CwfFiles.ets           # .cwf reading and writing, system share
-│   └── CwfPainter.ets         # 64×64 frame drawing, photo decoding and cropping, thumbnails
+│   ├── CwfPainter.ets         # 64×64 frame drawing, photo decoding and cropping, thumbnails
+│   └── SlotFace.ets           # reads back the face saved in slot 28 and makes its thumbnail
 ├── components/
 │   ├── UI.ets                 # dark theme cards, segmented controls, sliders, title bar, tags and so on
 │   ├── FaceCover.ets          # face covers, face content notice
@@ -104,7 +109,7 @@ entry/src/main/ets/
 │   ├── ConfigDiff.ets         # writes only the fields that changed
 │   ├── DiscoveryService.ets   # cloud search + subnet scan
 │   ├── NetBinding.ets         # setAppNet bind / restore
-│   ├── CustomFaceService.ets  # /custom-clockface/slot upload, restore default
+│   ├── CustomFaceService.ets  # /custom-clockface/slot upload, read back, restore default
 │   ├── FaceLibrary.ets        # My Faces: .cwf files saved on the device
 │   └── DeviceStore.ets        # saved clocks
 └── pages/
@@ -121,6 +126,12 @@ entry/src/main/resources/
 docs/                          # privacy policy draft, screenshots, store icons
 tools/                         # icon generation, i18n check, logic tests, face compatibility test
 scripts/build.sh               # command-line build
+entry/skills/clockwise-plus-pixel-clock/
+├── SKILL.md                   # Celia Skill description: abilities, parameters, procedures, safety rules
+├── references/clis/           # definition of ohos-arkTSScript
+└── scripts/
+    ├── ClockSkill.ets         # Skill entry; each public method is one ability
+    └── SkillArgs.ets          # parsing for time zones, colors, face names, face styles and so on (unit tested)
 ```
 
 ## Technical notes
@@ -131,11 +142,12 @@ scripts/build.sh               # command-line build
 4. **The app can't join Wi-Fi by itself**: third-party apps can't get `SET_WIFI_CONFIG` or `MANAGE_WIFI_CONNECTION`, so the app opens the system WLAN settings and polls the SSID to continue automatically.
 5. **HTTP doesn't get through after joining the hotspot**: the hotspot has no internet access, so the system may keep cellular as the default route. `connection.setAppNet()` pins the process to Wi-Fi. Always restore it when leaving the setup page, or the whole app loses its network once the hotspot goes away.
 6. **The device API has no authentication and uses plain HTTP**, so use it only on trusted local networks.
-7. **Custom face protocol**: `POST /custom-clockface/slot` (header `X-Clockface-Editor: 1`; the body is the raw .cwf bytes and must be 4620, 4624, 4626 or 4628 bytes). The response header `X-Clockface-Deferred: 1` means the face will show once night big clock mode ends; on failure the response body is an error code. `DELETE` on the same path restores the default. The firmware has no API to read the face back or take a screenshot. The .cwf format is described in the header comment of `model/CustomFace.ets`; after the clock's face maker script changes, run `tools/cwf_compat_test.sh` first.
+7. **Custom face protocol**: `POST /custom-clockface/slot` (header `X-Clockface-Editor: 1`; the body is the raw .cwf bytes and must be 4620, 4624, 4626 or 4628 bytes). The response header `X-Clockface-Deferred: 1` means the face will show once night big clock mode ends; on failure the response body is an error code. `DELETE` on the same path restores the default; from firmware v4.42, `GET` on the same path reads back the saved .cwf (200 with the file, 204 when nothing is saved, 404 on older firmware). There is no screenshot API. Font 8 (FreeSans 20 pt) and CWF1–3 are legacy formats: only the photo is previewed and the time style can't be edited, the same as in the clock's face maker. The .cwf format is described in the header comment of `model/CustomFace.ets`; after the clock's face maker script changes, run `tools/cwf_compat_test.sh` first.
 8. **"Open with" for files**: in `module.json5`, the `viewData` uris need `type` (a custom UTD) and `"linkFeature": "FileOpen"`; system share (`sendData`) uses `utd`.
 9. **ArkUI pitfalls**: parameters that change in a child component need `@Prop`, and `@Builder` parameters passed by value don't refresh with state; the target size in `drawImage(ImageBitmap, …)` is in physical pixels; with `PinchGesture` and `PanGesture` in an exclusive group, pinch never fires (the editor tracks touch points itself instead).
 10. **UI text comes from resources**: English in `resources/base` (the fallback) and Simplified Chinese in `zh_CN`. Code uses `tr('key', args...)`, with `%s` as the only placeholder. Module-level constants are evaluated before `initI18n()`, so any that contain text are written as functions. When the system language changes, `EntryAbility.onConfigurationUpdate` reloads the home page. Run `tools/i18n_check.py` after changing any text.
 11. **ClockWise Plus firmware only**: the upstream ClockWise firmware has a different API (version header `CW_FW_VERSION`, `/set` takes one URL parameter per request, no face switching), so it isn't supported for now.
+12. **Debugging the Skill on a device**: the Xiaoyi platform has no local way to trigger a Skill. Debug builds can call a Skill method directly; the parameters are a JSON array of strings matching arg1, arg2…, and the result is logged under the hilog tag `ClockSkill`: `hdc shell "aa start -b wilk.cp.next -a EntryAbility --ps skillFn setBrightness --ps skillArgs '[\"30\",\"\"]'"`, then `hdc shell hilog -x -T ClockSkill`. Release builds ignore it.
 
 ## Credits and notices
 

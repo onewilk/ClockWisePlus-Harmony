@@ -290,7 +290,7 @@
     },
     {
       "name": "face_import_legacy",
-      "value": "旧版表盘文件，预览只显示照片；导入后以时钟显示为准。"
+      "value": "旧版表盘文件或旧版字体，预览只显示照片；导入后以时钟显示为准。"
     },
     {
       "name": "face_import_pick",
@@ -583,6 +583,34 @@
     {
       "name": "slot_unconfirmed",
       "value": "没有收到时钟的确认，请先看一下时钟上的显示再决定是否重试。"
+    },
+    {
+      "name": "slot_read_empty",
+      "value": "时钟还没有保存自定义表盘，28 号显示默认样式。"
+    },
+    {
+      "name": "slot_read_upgrade",
+      "value": "读取时钟上的表盘需要固件 v%s 或更新版本，时钟会自动更新固件。"
+    },
+    {
+      "name": "slot_read_failed",
+      "value": "时钟没能读出保存的表盘，请重试。"
+    },
+    {
+      "name": "face_read_from_clock",
+      "value": "从时钟读取"
+    },
+    {
+      "name": "face_reading_from_clock",
+      "value": "正在读取…"
+    },
+    {
+      "name": "face_from_clock",
+      "value": "时钟里的表盘"
+    },
+    {
+      "name": "face_slot_saved_as",
+      "value": "时钟里保存的是「%s」"
     }
   ]
 }

@@ -4,7 +4,7 @@
 
 [ClockWise Plus](https://topyuan.top/clock/) 64×64 像素时钟的 HarmonyOS 原生客户端（Stage 模型 / ArkTS）。时钟原本要用浏览器打开局域网 IP、在网页表单里配置；这个 App 把配网、找时钟、改设置、换表盘和做自定义表盘都做成了原生界面，打开就能用。
 
-**下载**：[华为应用市场](https://appgallery.huawei.com/app/detail?id=wilk.cp.next)（手机、平板、PC/2in1）
+**下载**：[华为应用市场](https://appgallery.huawei.com/app/detail?id=wilk.cp.next)（手机、平板、PC/2in1）　**更新日志**：[CHANGELOG.md](CHANGELOG.md)
 
 > 本项目是第三方开源客户端，与 ClockWise Plus 固件作者、上游 ClockWise 项目没有隶属关系。时钟固件和云端查找服务由 ClockWise Plus 项目提供。
 
@@ -60,9 +60,11 @@
   - 原生编辑器：选照片后拖动裁剪、双指缩放，设置时间的位置、布局、8 种字体、颜色、底板和 7 种附加动画，预览带动画，和时钟显示逐像素一致。
   - 「我的表盘」：应用过或保存的表盘收在本机，可以随时再切换、编辑、重命名、分享、删除。
   - 收发 `.cwf` 表盘文件：在文件管理里用「打开方式」或从聊天软件分享给「像素时钟」即可导入；通过系统分享面板把表盘发给朋友。文件和时钟自带网页的表盘编辑器通用。
+  - 读回时钟里的表盘（固件 v4.42 起）：时钟设置和自定义表盘页里的 28 号显示时钟实际保存的表盘；「从时钟读取」把它打开到预览弹窗，可以收藏、编辑、分享。每次进页面现读，不在本机缓存。
 - **没连上时钟也能用**：表盘预览照常能看，切换类选项置灰并写明原因；自定义表盘（我的表盘、制作、导入、分享）不需要连接时钟。
 - **平板和 PC**：内容区宽度到 840vp 以上（平板横屏、PC 窗口）时，首页、时钟设置、自定义表盘、编辑器、关于页自动改成两栏；窗口拖窄后回到单栏；PC 上可点的地方有鼠标悬停高亮。
 - **时钟网页兜底**：首页时钟卡片上的「网页」在 App 里打开时钟自带的设置页，固件新增的功能 App 还没跟上时也能用。
+- **小艺 Skill**（`entry/skills/clockwise-plus-pixel-clock`）：通过小艺用说话或打字操作时钟，覆盖 App 里除配网和用照片做表盘以外的全部功能：查找和添加时钟、全部设置、切换表盘和轮换范围、读取和修改自定义表盘的样式、管理「我的表盘」、重启。重启、清除 WiFi、删除这类操作要用户确认后才执行。需要在小艺开放平台导入后使用。
 - **中英双语**：系统语言是中文时显示简体中文，其他语言一律显示英文；App 里不单独设语言开关，使用中途切换系统语言界面会跟着换。
 - **全球在线设备**：在「使用说明与关于」里查看各地在线时钟的分布图（固件作者提供）。
 
@@ -88,12 +90,15 @@ python3 tools/make_icon.py                                # 重新生成分层�
 
 ```
 entry/src/main/ets/
-├── entryability/EntryAbility.ets   # 启动；接收其他应用打开或分享来的 .cwf
+├── entryability/
+│   ├── EntryAbility.ets       # 启动；接收其他应用打开或分享来的 .cwf
+│   └── SkillDebug.ets         # 调试包专用：不经过小艺直接调用 Skill（见技术要点 12）
 ├── common/
 │   ├── I18n.ets               # 界面文字：tr('键', 参数...)，读 resources 里的中英字符串
 │   ├── Ui.ets                 # toast / 跳转 / 应用内打开网页，统一走 UIContext
 │   ├── CwfFiles.ets           # .cwf 读写、系统分享
-│   └── CwfPainter.ets         # 64×64 帧绘制、照片解码与裁剪、缩略图
+│   ├── CwfPainter.ets         # 64×64 帧绘制、照片解码与裁剪、缩略图
+│   └── SlotFace.ets           # 读回时钟 28 号保存的表盘并生成缩略图
 ├── components/
 │   ├── UI.ets                 # 深色主题的卡片、分段选择、滑块、标题栏、标签等
 │   ├── FaceCover.ets          # 表盘封面、表盘内容提示
@@ -109,7 +114,7 @@ entry/src/main/ets/
 │   ├── ConfigDiff.ets         # 差量写入
 │   ├── DiscoveryService.ets   # 云端查找 + 网段扫描
 │   ├── NetBinding.ets         # setAppNet 绑定 / 恢复
-│   ├── CustomFaceService.ets  # /custom-clockface/slot 上传、恢复默认
+│   ├── CustomFaceService.ets  # /custom-clockface/slot 上传、读回、恢复默认
 │   ├── FaceLibrary.ets        # 「我的表盘」：本机收藏的 .cwf
 │   └── DeviceStore.ets        # 保存过的时钟列表
 └── pages/
@@ -126,6 +131,12 @@ entry/src/main/resources/
 docs/                          # 隐私政策草稿、截图、商店图标
 tools/                         # 图标生成、多语言检查、逻辑测试、表盘兼容性测试
 scripts/build.sh               # 命令行构建
+entry/skills/clockwise-plus-pixel-clock/
+├── SKILL.md                   # 小艺 Skill 说明：能力、参数、操作规程、安全红线
+├── references/clis/           # ohos-arkTSScript 的定义
+└── scripts/
+    ├── ClockSkill.ets         # Skill 入口，每个 public 方法是一项能力
+    └── SkillArgs.ets          # 时区、颜色、表盘名、表盘样式等参数解析（有单元测试）
 ```
 
 ## 技术要点
@@ -136,11 +147,12 @@ scripts/build.sh               # 命令行构建
 4. **不能主动连 WiFi**：`SET_WIFI_CONFIG`、`MANAGE_WIFI_CONNECTION` 三方应用申请不到，只能跳系统 WLAN，App 轮询 SSID 自动继续。
 5. **连上热点后 HTTP 走不通**：热点没有外网，系统默认出口可能仍是蜂窝。`connection.setAppNet()` 把进程固定到 WiFi；离开配网页一定要恢复，否则热点断开后整个 App 都没有网。
 6. **设备接口无鉴权、明文 HTTP**，只能在可信局域网使用。
-7. **自定义表盘协议**：`POST /custom-clockface/slot`（请求头 `X-Clockface-Editor: 1`，请求体为 .cwf 原始字节，大小只能是 4620/4624/4626/4628），响应头 `X-Clockface-Deferred: 1` 表示夜间大字模式结束后才显示；失败时响应体是错误码。`DELETE` 同一地址恢复默认。固件没有读回表盘或截屏的接口。.cwf 格式见 `model/CustomFace.ets` 文件头注释；时钟编辑器脚本升级后先跑 `tools/cwf_compat_test.sh`。
+7. **自定义表盘协议**：`POST /custom-clockface/slot`（请求头 `X-Clockface-Editor: 1`，请求体为 .cwf 原始字节，大小只能是 4620/4624/4626/4628），响应头 `X-Clockface-Deferred: 1` 表示夜间大字模式结束后才显示；失败时响应体是错误码。`DELETE` 同一地址恢复默认；固件 v4.42 起 `GET` 同一地址读回保存的 .cwf（200 是文件，204 表示没有保存，旧固件 404）。没有截屏接口。8 号字体（FreeSans 20 pt）和 CWF1–3 是旧格式，只预览照片、不能编辑时间样式，与时钟编辑器一致。.cwf 格式见 `model/CustomFace.ets` 文件头注释；时钟编辑器脚本升级后先跑 `tools/cwf_compat_test.sh`。
 8. **文件「打开方式」**：`module.json5` 里 `viewData` 的 uris 要写 `type`（自定义 UTD）和 `"linkFeature": "FileOpen"`；系统分享（`sendData`）用的是 `utd`。
 9. **ArkUI 的坑**：子组件里会变的参数要用 `@Prop`，`@Builder` 按值传参不会随状态刷新；`drawImage(ImageBitmap, …)` 的目标尺寸按物理像素算；`PinchGesture` 和 `PanGesture` 互斥组合时双指缩放永远触发不了（编辑器改成自己跟踪触点）。
 10. **界面文字走资源**：`resources/base` 放英文（兜底），`zh_CN` 放简体中文，代码里用 `tr('键', 参数...)`，占位符只用 `%s`。模块顶层的常量会在 `initI18n()` 之前求值，带文字的要写成函数；系统语言变化时 `EntryAbility.onConfigurationUpdate` 重新加载首页。改完文字跑 `tools/i18n_check.py`。
 11. **只支持 ClockWise Plus 固件**：上游 ClockWise 固件的接口不同（版本头 `CW_FW_VERSION`、`/set` 每次只收一个 URL 参数、没有换表盘），目前不兼容。
+12. **在真机上调试 Skill**：小艺平台没有本地触发方式。调试包里可以直接调用 Skill 的方法，参数是和 arg1、arg2… 对应的字符串数组，结果写在 hilog 的 `ClockSkill` 标签下：`hdc shell "aa start -b wilk.cp.next -a EntryAbility --ps skillFn setBrightness --ps skillArgs '[\"30\",\"\"]'"`，再用 `hdc shell hilog -x -T ClockSkill` 查看。正式包里这个入口不生效。
 
 ## 致谢与声明
 

@@ -5,6 +5,7 @@ import { systemShare } from '@kit.ShareKit';
 import { CwfFiles, INCOMING_CWF_KEY } from '../common/CwfFiles';
 import { initI18n } from '../common/I18n';
 import { FaceLibrary } from '../service/FaceLibrary';
+import { runSkillDebug } from './SkillDebug';
 
 const TAG: string = 'ClockWise';
 const DOMAIN: number = 0x0001;
@@ -26,10 +27,12 @@ export default class EntryAbility extends UIAbility {
     }
     FaceLibrary.init(this.context);
     this.handleIncoming(want);
+    runSkillDebug(this.context, want);
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.handleIncoming(want);
+    runSkillDebug(this.context, want);
   }
 
   /** 缓存文件尽量沿用原文件名（导入弹窗里显示），取不到或不像表盘文件时用 incoming_时间戳.cwf */

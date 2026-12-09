@@ -290,7 +290,7 @@
     },
     {
       "name": "face_import_legacy",
-      "value": "Older face file: the preview shows only the photo. After import, the clock shows the real look."
+      "value": "Older face file or font: the preview shows only the photo. After import, the clock shows the real look."
     },
     {
       "name": "face_import_pick",
@@ -583,6 +583,34 @@
     {
       "name": "slot_unconfirmed",
       "value": "No confirmation from the clock. Check what the clock shows before trying again."
+    },
+    {
+      "name": "slot_read_empty",
+      "value": "The clock has no saved custom face. Face 28 shows its default look."
+    },
+    {
+      "name": "slot_read_upgrade",
+      "value": "Reading the face from the clock needs firmware v%s or later. The clock updates its firmware automatically."
+    },
+    {
+      "name": "slot_read_failed",
+      "value": "The clock couldn't read its saved face. Try again."
+    },
+    {
+      "name": "face_read_from_clock",
+      "value": "Read from clock"
+    },
+    {
+      "name": "face_reading_from_clock",
+      "value": "Reading…"
+    },
+    {
+      "name": "face_from_clock",
+      "value": "Face on the clock"
+    },
+    {
+      "name": "face_slot_saved_as",
+      "value": "Saved on the clock: “%s”"
     }
   ]
 }
