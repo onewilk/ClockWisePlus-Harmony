@@ -1,7 +1,7 @@
 {
   "modelVersion": "5.0.0",
   "name": "clockwise_harmony",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "ClockWise Plus 像素时钟的鸿蒙客户端",
   "dependencies": {},
   "devDependencies": {}
