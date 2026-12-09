@@ -1,4 +1,4 @@
-import { common, scriptManager } from '@kit.AbilityKit';
+import { bundleManager, common, scriptManager } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import BuildProfile from 'BuildProfile';
@@ -17,6 +17,28 @@ import {
   FaceList, ZoneSetting, applyStyle, brightnessFromPercent, describeStyle, describeZone, hexColor, matchBuiltInFace, norm,
   parseColor, parseFaceList, parseOnOff, parsePercent, parseTime, parseTimezone, percentFromBrightness, two
 } from './SkillArgs';
+
+/**
+ * Skill 版本，和 App 版本一致；SKILL.md 的 compatibility 写明需要的最低 App 版本。
+ * Skill 脚本随 App 安装，平台上的 SKILL.md 可能比手机上的 App 新：已有方法的参数只能往后加、不能改含义，
+ * 每次返回都带 appVersion，Agent 据此判断手机上的 App 是否太旧。
+ */
+const SKILL_VERSION: string = '1.1.0';
+/** 1.0.x 的 App 就有的能力（参数和含义保持不变） */
+const ABILITIES_1_0: string[] = ['listClocks', 'getClockStatus', 'setBrightness', 'setNightPolicy', 'listFaces', 'switchFace',
+  'setAutoChange'];
+/** 1.1.0 新增的能力 */
+const ABILITIES_1_1: string[] = ['getAppInfo', 'findClocks', 'addClock', 'renameClock', 'removeClock', 'setBrightnessMode',
+  'setNightStyle', 'readLightSensor', 'setTimeFormat', 'setTimezone', 'setRotation', 'setAdvanced', 'setFaceRotation',
+  'readCustomFace', 'styleCustomFace', 'resetCustomFace', 'renameMyFace', 'deleteMyFace', 'restartClock', 'eraseClockWifi'];
+
+function appVersion(): string {
+  try {
+    return bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).versionName;
+  } catch (e) {
+    return '';
+  }
+}
 
 const NIGHT_MODES: Record<string, number> = {
   'none': 0, '不处理': 0, '无': 0, 'screen_off': 1, '关屏': 1, '关闭显示': 1, 'big_clock': 2, '超大时钟': 2, '大字': 2
@@ -118,6 +140,22 @@ function rotationNames(c: ClockConfig): string[] {
  * 结果按 SKILL.md 的返回值契约，用 completeArkTSScriptInApp 回传。
  */
 export default class ClockSkill {
+  // ======== App ========
+
+  /** 手机上「像素时钟」App 和 Skill 的版本，以及这个版本支持的能力 */
+  public async getAppInfo(info: scriptManager.ArkTSScriptInfo, ...argv: string[]): Promise<void> {
+    await this.run(info, 'getAppInfo', async (ctx: common.Context): Promise<Record<string, Object>> => {
+      const data: Record<string, Object> = {
+        'appVersion': appVersion(),
+        'skillVersion': SKILL_VERSION,
+        'abilities': ABILITIES_1_0.concat(ABILITIES_1_1),
+        'customFaceFirmware': `v${CUSTOM_FACE_MIN_VERSION} 起`,
+        'readFaceFirmware': `v${SLOT_READ_MIN_VERSION} 起`
+      };
+      return data;
+    });
+  }
+
   // ======== 时钟 ========
 
   /** 列出已保存的时钟和在线状态 */
@@ -1020,7 +1058,9 @@ export default class ClockSkill {
     initI18n(info.context as common.Context);
     try {
       const data: Record<string, Object> = await body(info.context as common.Context);
-      const payload: Record<string, Object> = { 'type': 'result', 'status': 'success', 'data': data };
+      const payload: Record<string, Object> = {
+        'type': 'result', 'status': 'success', 'appVersion': appVersion(), 'skillVersion': SKILL_VERSION, 'data': data
+      };
       result = { code: 0, result: payload };
     } catch (e) {
       let errCode: string = 'ERR_INTERNAL';
@@ -1036,6 +1076,8 @@ export default class ClockSkill {
       const payload: Record<string, Object> = {
         'type': 'result',
         'status': 'failed',
+        'appVersion': appVersion(),
+        'skillVersion': SKILL_VERSION,
         'errCode': errCode,
         'errMsg': errMsg.length > 0 ? errMsg : errCode,
         'suggestion': suggestion

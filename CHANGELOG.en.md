@@ -15,6 +15,7 @@
   - Maintenance: restart and clear Wi-Fi.
 
   Deleting, restoring the default, restarting and clearing Wi-Fi only happen after the user confirms. The Skill has to be imported on the Xiaoyi open platform before use, and its text is Chinese only.
+- **The Skill states which app version it needs**: the Skill's scripts are installed with the app, so the description on the platform can be newer than the app on the phone. SKILL.md now uses `compatibility` to require app 1.1.0 or later and lists the seven abilities that 1.0.x has; every result carries `appVersion` and `skillVersion`, and the new `getAppInfo` lists the abilities of the app on this phone. When an older app can't run a new ability, the agent tells the user to update the app. The original seven abilities keep their parameters and meaning, so they still work with older apps.
 
 ### Improved
 
@@ -22,7 +23,7 @@
 
 ### Development
 
-- Debug builds can call Skill methods directly without Celia; results go to the hilog tag `ClockSkill`. See technical note 12 in the README. Release builds ignore this.
+- Debug builds can call Skill methods directly without Celia; results go to the hilog tag `ClockSkill`. See technical note 13 in the README. Release builds ignore this.
 - The Skill's parameter parsing (time zones, colors, face names, face styles and so on) lives in `entry/skills/clockwise-plus-pixel-clock/scripts/SkillArgs.ets`, with unit tests in `tools/logic_test.sh`.
 
 ## 1.0.0 — 2026-12-09

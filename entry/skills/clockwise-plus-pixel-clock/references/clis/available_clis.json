@@ -16,7 +16,7 @@
           },
           "functionName": {
             "type": "string",
-            "description": "脚本内要执行的方法名：listClocks、findClocks、addClock、renameClock、removeClock、getClockStatus、setBrightness、setBrightnessMode、setNightPolicy、setNightStyle、readLightSensor、setTimeFormat、setTimezone、setRotation、setAdvanced、listFaces、switchFace、setAutoChange、setFaceRotation、readCustomFace、styleCustomFace、resetCustomFace、renameMyFace、deleteMyFace、restartClock、eraseClockWifi"
+            "description": "脚本内要执行的方法名：getAppInfo、listClocks、findClocks、addClock、renameClock、removeClock、getClockStatus、setBrightness、setBrightnessMode、setNightPolicy、setNightStyle、readLightSensor、setTimeFormat、setTimezone、setRotation、setAdvanced、listFaces、switchFace、setAutoChange、setFaceRotation、readCustomFace、styleCustomFace、resetCustomFace、renameMyFace、deleteMyFace、restartClock、eraseClockWifi"
           },
           "args": {
             "type": "string",

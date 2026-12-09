@@ -64,7 +64,7 @@
 - **没连上时钟也能用**：表盘预览照常能看，切换类选项置灰并写明原因；自定义表盘（我的表盘、制作、导入、分享）不需要连接时钟。
 - **平板和 PC**：内容区宽度到 840vp 以上（平板横屏、PC 窗口）时，首页、时钟设置、自定义表盘、编辑器、关于页自动改成两栏；窗口拖窄后回到单栏；PC 上可点的地方有鼠标悬停高亮。
 - **时钟网页兜底**：首页时钟卡片上的「网页」在 App 里打开时钟自带的设置页，固件新增的功能 App 还没跟上时也能用。
-- **小艺 Skill**（`entry/skills/clockwise-plus-pixel-clock`）：通过小艺用说话或打字操作时钟，覆盖 App 里除配网和用照片做表盘以外的全部功能：查找和添加时钟、全部设置、切换表盘和轮换范围、读取和修改自定义表盘的样式、管理「我的表盘」、重启。重启、清除 WiFi、删除这类操作要用户确认后才执行。需要在小艺开放平台导入后使用。
+- **小艺 Skill**（`entry/skills/clockwise-plus-pixel-clock`）：通过小艺用说话或打字操作时钟，覆盖 App 里除配网和用照片做表盘以外的全部功能：查找和添加时钟、全部设置、切换表盘和轮换范围、读取和修改自定义表盘的样式、管理「我的表盘」、重启。重启、清除 WiFi、删除这类操作要用户确认后才执行。需要在小艺开放平台导入后使用，手机上的「像素时钟」要 1.1.0 及以上。
 - **中英双语**：系统语言是中文时显示简体中文，其他语言一律显示英文；App 里不单独设语言开关，使用中途切换系统语言界面会跟着换。
 - **全球在线设备**：在「使用说明与关于」里查看各地在线时钟的分布图（固件作者提供）。
 
@@ -92,7 +92,7 @@ python3 tools/make_icon.py                                # 重新生成分层�
 entry/src/main/ets/
 ├── entryability/
 │   ├── EntryAbility.ets       # 启动；接收其他应用打开或分享来的 .cwf
-│   └── SkillDebug.ets         # 调试包专用：不经过小艺直接调用 Skill（见技术要点 12）
+│   └── SkillDebug.ets         # 调试包专用：不经过小艺直接调用 Skill（见技术要点 13）
 ├── common/
 │   ├── I18n.ets               # 界面文字：tr('键', 参数...)，读 resources 里的中英字符串
 │   ├── Ui.ets                 # toast / 跳转 / 应用内打开网页，统一走 UIContext
@@ -152,7 +152,8 @@ entry/skills/clockwise-plus-pixel-clock/
 9. **ArkUI 的坑**：子组件里会变的参数要用 `@Prop`，`@Builder` 按值传参不会随状态刷新；`drawImage(ImageBitmap, …)` 的目标尺寸按物理像素算；`PinchGesture` 和 `PanGesture` 互斥组合时双指缩放永远触发不了（编辑器改成自己跟踪触点）。
 10. **界面文字走资源**：`resources/base` 放英文（兜底），`zh_CN` 放简体中文，代码里用 `tr('键', 参数...)`，占位符只用 `%s`。模块顶层的常量会在 `initI18n()` 之前求值，带文字的要写成函数；系统语言变化时 `EntryAbility.onConfigurationUpdate` 重新加载首页。改完文字跑 `tools/i18n_check.py`。
 11. **只支持 ClockWise Plus 固件**：上游 ClockWise 固件的接口不同（版本头 `CW_FW_VERSION`、`/set` 每次只收一个 URL 参数、没有换表盘），目前不兼容。
-12. **在真机上调试 Skill**：小艺平台没有本地触发方式。调试包里可以直接调用 Skill 的方法，参数是和 arg1、arg2… 对应的字符串数组，结果写在 hilog 的 `ClockSkill` 标签下：`hdc shell "aa start -b wilk.cp.next -a EntryAbility --ps skillFn setBrightness --ps skillArgs '[\"30\",\"\"]'"`，再用 `hdc shell hilog -x -T ClockSkill` 查看。正式包里这个入口不生效。
+12. **Skill 和 App 的版本**：Skill 的脚本随 App 安装，小艺平台上的 SKILL.md 可能比用户手机上的 App 新。所以已有方法的参数只能往后加、不能改含义；新能力在 SKILL.md 里写明最低 App 版本（`compatibility` 和领域知识），脚本的 `SKILL_VERSION`、`module.json5` 里 `skillProfiles` 的 version 都跟 App 版本走；每次返回带 `appVersion`，旧版 App 调不到新方法时 Agent 按 SOP 提示更新。
+13. **在真机上调试 Skill**：小艺平台没有本地触发方式。调试包里可以直接调用 Skill 的方法，参数是和 arg1、arg2… 对应的字符串数组，结果写在 hilog 的 `ClockSkill` 标签下：`hdc shell "aa start -b wilk.cp.next -a EntryAbility --ps skillFn setBrightness --ps skillArgs '[\"30\",\"\"]'"`，再用 `hdc shell hilog -x -T ClockSkill` 查看。正式包里这个入口不生效。
 
 ## 致谢与声明
 

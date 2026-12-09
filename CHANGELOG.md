@@ -15,6 +15,7 @@
   - 维护：重启、清除 WiFi。
 
   删除、恢复默认、重启、清除 WiFi 要用户确认后才执行。Skill 需要在小艺开放平台导入后使用。
+- **Skill 写明 App 版本要求**：Skill 的脚本随 App 安装，平台上的说明可能比手机上的 App 新。SKILL.md 用 `compatibility` 写明需要 App 1.1.0 及以上，并列出 1.0.x 只有的七项能力；每次返回都带 `appVersion` 和 `skillVersion`，新增 `getAppInfo` 查看这台手机上的 App 支持哪些能力；旧版 App 调不到新能力时，Agent 会提示用户更新 App。原有七项能力的参数和含义不变，旧版 App 照常能用。
 
 ### 改进
 
@@ -22,7 +23,7 @@
 
 ### 开发
 
-- 调试包可以不经过小艺直接调用 Skill 的方法，结果写进 hilog 的 `ClockSkill` 标签，用法见 README 技术要点 12。正式包里不生效。
+- 调试包可以不经过小艺直接调用 Skill 的方法，结果写进 hilog 的 `ClockSkill` 标签，用法见 README 技术要点 13。正式包里不生效。
 - Skill 的参数解析（时区、颜色、表盘名、表盘样式等）放在 `entry/skills/clockwise-plus-pixel-clock/scripts/SkillArgs.ets`，`tools/logic_test.sh` 里加了对应的单元测试。
 
 ## 1.0.0 — 2026-12-09

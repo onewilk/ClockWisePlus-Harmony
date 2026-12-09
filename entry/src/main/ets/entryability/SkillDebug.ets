@@ -37,6 +37,7 @@ export async function runSkillDebug(ctx: common.UIAbilityContext, want: Want): P
   const mod = await import('../../../../skills/clockwise-plus-pixel-clock/scripts/ClockSkill');
   const skill = new mod.default();
   switch (fn) {
+    case 'getAppInfo': await skill.getAppInfo(info, ...args); break;
     case 'listClocks': await skill.listClocks(info, ...args); break;
     case 'findClocks': await skill.findClocks(info, ...args); break;
     case 'addClock': await skill.addClock(info, ...args); break;

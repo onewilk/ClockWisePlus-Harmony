@@ -6,6 +6,10 @@ description: >
   管理「我的表盘」，重启时钟。
   适用情形：用户提到像素时钟、点阵时钟、ClockWise 时钟、桌上的时钟。
   不适用情形：手机闹钟、计时器、手机自己的时间和时区、手表或桌面小组件表盘。
+compatibility: >
+  需要手机上安装「像素时钟」App 1.1.0 或更高版本（本 Skill 的脚本随 App 安装）。App 1.0.x 只支持 listClocks、getClockStatus、
+  setBrightness、setNightPolicy、listFaces、switchFace、setAutoChange 七项能力。时钟为 ClockWise Plus 固件，自定义表盘需要 v4.4 以上，
+  读取时钟里保存的表盘需要 v4.42 以上。
 metadata:
   clis:
     - name: "ohos-arkTSScript"
@@ -35,6 +39,7 @@ metadata:
 - 夜间策略三种：screen_off 关闭显示、big_clock 超大时钟（颜色可改）、none 不处理。夜间时段只在按时段调节时生效。
 - 表盘：自带 28 个（英文名，如 Super Mario、Pac Man、Pikachu，也认马里奥、吃豆人、皮卡丘这样的中文叫法）。28 号 Custom 是自定义表盘，时钟里只存一个，内容是一张照片加时间样式。「我的表盘」是 App 里收藏的自定义表盘，切换过去时会写进 28 号。
 - 自定义表盘要固件 v4.4 以上，读取时钟里保存的表盘要 v4.42 以上（看 getClockStatus 的 customFaceSupported、customFaceReadable）。
+- 脚本随手机上的「像素时钟」App 安装，能用哪些能力取决于 App 版本：1.0.x 只有 listClocks、getClockStatus、setBrightness、setNightPolicy、listFaces、switchFace、setAutoChange 七项；其余能力要 App 1.1.0 及以上。1.1.0 起每次返回都带 appVersion。
 
 ## 工具定义
 
@@ -65,6 +70,7 @@ exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --script
 
 | functionName | 参数 | 返回 data |
 |---|---|---|
+| getAppInfo | 无（args 传 {}） | appVersion、skillVersion、abilities（这台手机上的 App 支持的能力） |
 | listClocks | 无（args 传 {}） | clocks：name、ip、online、isDefault，在线时有 firmware、currentFace |
 | findClocks | 1 方式：""=云端查找，"lan"=扫描当前网段（约 15 秒） | clocks：ip、chipId、online、firmware、saved（是否已添加）、name；note |
 | addClock | 1 IP，或 findClocks 结果里的 chipId；2 名字（可空） | clock、ip、firmware；添加后成为默认时钟 |
@@ -125,13 +131,13 @@ styleCustomFace 的改动写成 `名称=值`，多项用分号隔开，如 `colo
 
 ### 执行返回值
 
-所有能力的返回格式相同。成功：
+所有能力的返回格式相同，appVersion 是手机上「像素时钟」App 的版本（App 1.0.x 的返回里没有这两个版本字段）。成功：
 
-{"type": "result", "status": "success", "data": {"clock": "时钟 1234567", "brightnessPercent": 30, "brightMethod": "固定亮度", "note": ""}}
+{"type": "result", "status": "success", "appVersion": "1.1.0", "skillVersion": "1.1.0", "data": {"clock": "时钟 1234567", "brightnessPercent": 30, "brightMethod": "固定亮度", "note": ""}}
 
 失败（suggestion 是可以直接说给用户的话）：
 
-{"type": "result", "status": "failed", "errCode": "ERR_OFFLINE", "errMsg": "时钟没有回应（连接超时）", "suggestion": "连不上「时钟 1234567」，请确认手机和时钟连的是同一个 WiFi、时钟已开机。"}
+{"type": "result", "status": "failed", "appVersion": "1.1.0", "skillVersion": "1.1.0", "errCode": "ERR_OFFLINE", "errMsg": "时钟没有回应（连接超时）", "suggestion": "连不上「时钟 1234567」，请确认手机和时钟连的是同一个 WiFi、时钟已开机。"}
 
 {
   "type": "object",
@@ -139,6 +145,8 @@ styleCustomFace 的改动写成 `名称=值`，多项用分号隔开，如 `colo
   "properties": {
     "type": {"type": "string", "const": "result"},
     "status": {"type": "string", "enum": ["success", "failed"]},
+    "appVersion": {"type": "string"},
+    "skillVersion": {"type": "string"},
     "data": {"type": "object"},
     "errCode": {"type": "string", "enum": ["ERR_INVALID_PARAMS", "ERR_NO_CLOCK", "ERR_CLOCK_NOT_FOUND", "ERR_OFFLINE", "ERR_NOT_FOUND", "ERR_UNSUPPORTED", "ERR_CLOCK_REJECTED", "ERR_NEED_CONFIRM", "ERR_INTERNAL"]},
     "errMsg": {"type": "string", "minLength": 1},
@@ -197,7 +205,14 @@ removeClock、resetCustomFace、deleteMyFace、restartClock、eraseClockWifi
   ↓
 用户明确同意后，同样的参数把确认改成 "yes" 再调一次；用户没同意就结束
 
-### SOP-5：改自定义表盘样式
+### SOP-5：App 版本太旧
+调用 1.0.x 七项以外的能力时，返回的不是上面的 result 格式（例如提示找不到方法、脚本执行失败），或者返回里没有 appVersion
+  ↓
+告诉用户：手机上的「像素时钟」App 版本较旧，这项功能要更新到 1.1.0 或以上，请到应用市场更新；不要重试，也不要用别的能力凑
+  ↓
+七项原有能力照常可用；拿不准 App 支持什么时调 getAppInfo，调用失败就按旧版 App 处理
+
+### SOP-6：改自定义表盘样式
 readCustomFace → hasFace 为 false：告诉用户先在「像素时钟」App 里用照片做一个；legacy 为 true：旧格式不能改
   ↓
 styleCustomFace，回复里说 changes 里改了什么
@@ -223,3 +238,4 @@ styleCustomFace，回复里说 changes 里改了什么
 | ERR_NO_CLOCK | 按 SOP-3 找时钟 | |
 | ERR_OFFLINE | 直接转述 suggestion，不重试 | |
 | ERR_NEED_CONFIRM | 按 SOP-4 问用户 | |
+| 返回格式不对或没有 appVersion | 按 SOP-5 提示更新 App | "这项功能需要把像素时钟 App 更新到 1.1.0 或以上" |

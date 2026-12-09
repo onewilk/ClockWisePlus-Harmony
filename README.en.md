@@ -59,7 +59,7 @@ These screenshots were taken on emulators connected to a simulated clock on the 
 - **Works without a clock**: face previews still show, and switching options are greyed out with the reason. Custom faces (My Faces, creating, importing, sharing) don't need a clock.
 - **Tablets and PCs**: when the content area is 840vp or wider (tablets in landscape, PC windows), the home screen, clock settings, custom face, editor and about pages switch to two columns, and back to one when the window gets narrower. On PCs, clickable items highlight when the mouse hovers over them.
 - **Clock web page as a fallback**: "Web" on a clock card on the home screen opens the clock's own settings page inside the app, so new firmware features are still reachable before the app supports them.
-- **Celia Skill** (`entry/skills/clockwise-plus-pixel-clock`): control the clock by talking or typing to Celia (Xiaoyi). It covers everything in the app except Wi-Fi setup and making faces from photos: finding and adding clocks, every setting, switching faces and the rotation list, reading and restyling the custom face, managing My Faces, and restarting. Restarting, clearing Wi-Fi and deleting only happen after the user confirms. The Skill has to be imported on the Xiaoyi open platform before use, and its text is Chinese only.
+- **Celia Skill** (`entry/skills/clockwise-plus-pixel-clock`): control the clock by talking or typing to Celia (Xiaoyi). It covers everything in the app except Wi-Fi setup and making faces from photos: finding and adding clocks, every setting, switching faces and the rotation list, reading and restyling the custom face, managing My Faces, and restarting. Restarting, clearing Wi-Fi and deleting only happen after the user confirms. The Skill has to be imported on the Xiaoyi open platform before use, needs Pixel Clock 1.1.0 or later on the phone, and its text is Chinese only.
 - **English and Chinese**: Simplified Chinese when the system language is Chinese, English for any other language. There is no language switch inside the app; if you change the system language while the app is open, the app follows.
 - **Clocks online worldwide**: "Help & about" links to a map of running clocks around the world (provided by the firmware author).
 
@@ -87,7 +87,7 @@ python3 tools/make_icon.py                                # regenerates the laye
 entry/src/main/ets/
 ├── entryability/
 │   ├── EntryAbility.ets       # startup; receives .cwf files opened or shared from other apps
-│   └── SkillDebug.ets         # debug builds only: call the Skill without Celia (see technical note 12)
+│   └── SkillDebug.ets         # debug builds only: call the Skill without Celia (see technical note 13)
 ├── common/
 │   ├── I18n.ets               # UI text: tr('key', args...), reads the English and Chinese strings in resources
 │   ├── Ui.ets                 # toasts / navigation / in-app web pages, all through UIContext
@@ -147,7 +147,8 @@ entry/skills/clockwise-plus-pixel-clock/
 9. **ArkUI pitfalls**: parameters that change in a child component need `@Prop`, and `@Builder` parameters passed by value don't refresh with state; the target size in `drawImage(ImageBitmap, …)` is in physical pixels; with `PinchGesture` and `PanGesture` in an exclusive group, pinch never fires (the editor tracks touch points itself instead).
 10. **UI text comes from resources**: English in `resources/base` (the fallback) and Simplified Chinese in `zh_CN`. Code uses `tr('key', args...)`, with `%s` as the only placeholder. Module-level constants are evaluated before `initI18n()`, so any that contain text are written as functions. When the system language changes, `EntryAbility.onConfigurationUpdate` reloads the home page. Run `tools/i18n_check.py` after changing any text.
 11. **ClockWise Plus firmware only**: the upstream ClockWise firmware has a different API (version header `CW_FW_VERSION`, `/set` takes one URL parameter per request, no face switching), so it isn't supported for now.
-12. **Debugging the Skill on a device**: the Xiaoyi platform has no local way to trigger a Skill. Debug builds can call a Skill method directly; the parameters are a JSON array of strings matching arg1, arg2…, and the result is logged under the hilog tag `ClockSkill`: `hdc shell "aa start -b wilk.cp.next -a EntryAbility --ps skillFn setBrightness --ps skillArgs '[\"30\",\"\"]'"`, then `hdc shell hilog -x -T ClockSkill`. Release builds ignore it.
+12. **Skill and app versions**: the Skill's scripts are installed with the app, so the SKILL.md on the Xiaoyi platform can be newer than the app on a user's phone. Existing methods may only gain parameters at the end, never change meaning; new abilities state the lowest app version in SKILL.md (`compatibility` and the domain notes). The script's `SKILL_VERSION` and the `skillProfiles` version in `module.json5` follow the app version. Every result carries `appVersion`, and when an older app can't run a new method, the agent follows the SOP and asks the user to update.
+13. **Debugging the Skill on a device**: the Xiaoyi platform has no local way to trigger a Skill. Debug builds can call a Skill method directly; the parameters are a JSON array of strings matching arg1, arg2…, and the result is logged under the hilog tag `ClockSkill`: `hdc shell "aa start -b wilk.cp.next -a EntryAbility --ps skillFn setBrightness --ps skillArgs '[\"30\",\"\"]'"`, then `hdc shell hilog -x -T ClockSkill`. Release builds ignore it.
 
 ## Credits and notices
 
