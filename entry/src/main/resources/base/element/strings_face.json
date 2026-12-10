@@ -50,11 +50,11 @@
     },
     {
       "name": "editor_hint_bg",
-      "value": "Drag the time to move it. To change the background, tap “Change photo” below."
+      "value": "Drag the time to move it. To change the background, tap “Change photo” or “Edit pixels” below."
     },
     {
       "name": "editor_hint_empty",
-      "value": "Choose a photo first. The clock's screen is only 64×64 pixels."
+      "value": "Choose a photo or draw one first. The clock's screen is only 64×64 pixels."
     },
     {
       "name": "editor_hint_photo",
@@ -74,7 +74,7 @@
     },
     {
       "name": "editor_photo",
-      "value": "Photo"
+      "value": "Background"
     },
     {
       "name": "editor_photo_failed",
@@ -82,7 +82,7 @@
     },
     {
       "name": "editor_photo_tip",
-      "value": "The clock is only 64×64, so a zoomed-in part of a photo works best as pixel art and looks better from a distance. You can also make a 64×64 pixel image with an AI tool and choose it here."
+      "value": "The clock is only 64×64, so a zoomed-in part of a photo works best as pixel art and looks better from a distance. You can also draw, or make a 64×64 pixel image with an AI tool and choose it here. After choosing a photo, tap “Edit pixels” to touch it up pixel by pixel."
     },
     {
       "name": "editor_pick_photo",
@@ -338,7 +338,7 @@
     },
     {
       "name": "face_make_desc",
-      "value": "Crop a photo to 64×64, set the time's position, font, color, backing and effect, then apply it to the clock or share it with friends."
+      "value": "Crop a photo to 64×64 or draw one pixel by pixel, set the time's position, font, color, backing and effect, then apply it to the clock or share it with friends."
     },
     {
       "name": "face_make_new",
@@ -611,6 +611,174 @@
     {
       "name": "face_slot_saved_as",
       "value": "Saved on the clock: “%s”"
+    },
+    {
+      "name": "painter_title",
+      "value": "Draw background"
+    },
+    {
+      "name": "painter_tool_pen",
+      "value": "Pen"
+    },
+    {
+      "name": "painter_tool_eraser",
+      "value": "Eraser"
+    },
+    {
+      "name": "painter_tool_fill",
+      "value": "Fill"
+    },
+    {
+      "name": "painter_tool_line",
+      "value": "Line"
+    },
+    {
+      "name": "painter_tool_rect",
+      "value": "Rectangle"
+    },
+    {
+      "name": "painter_tool_ellipse",
+      "value": "Ellipse"
+    },
+    {
+      "name": "painter_tool_pick",
+      "value": "Pick color"
+    },
+    {
+      "name": "painter_outline",
+      "value": "Outline"
+    },
+    {
+      "name": "painter_filled",
+      "value": "Filled"
+    },
+    {
+      "name": "painter_size",
+      "value": "Size"
+    },
+    {
+      "name": "painter_custom",
+      "value": "Custom color"
+    },
+    {
+      "name": "painter_grid",
+      "value": "Grid"
+    },
+    {
+      "name": "painter_mirror",
+      "value": "Mirror"
+    },
+    {
+      "name": "painter_undo",
+      "value": "Undo"
+    },
+    {
+      "name": "painter_redo",
+      "value": "Redo"
+    },
+    {
+      "name": "painter_leave_q",
+      "value": "Not saved yet"
+    },
+    {
+      "name": "painter_leave_msg",
+      "value": "Saving takes you back to the face editor with this drawing as the background."
+    },
+    {
+      "name": "editor_draw",
+      "value": "Draw"
+    },
+    {
+      "name": "editor_edit_pixels",
+      "value": "Edit pixels"
+    },
+    {
+      "name": "face_make_draw",
+      "value": "Draw new face"
+    },
+    {
+      "name": "painter_tool_shape",
+      "value": "Shape"
+    },
+    {
+      "name": "painter_more",
+      "value": "More"
+    },
+    {
+      "name": "painter_fill_hint",
+      "value": "Tap to fill the connected area of the same color"
+    },
+    {
+      "name": "painter_pick_hint",
+      "value": "Tap a color on the canvas to pick it. With any tool, a long press on the canvas also picks a color"
+    },
+    {
+      "name": "painter_picked",
+      "value": "Color picked"
+    },
+    {
+      "name": "painter_replace",
+      "value": "Replace color"
+    },
+    {
+      "name": "painter_replace_q",
+      "value": "Replace every %s in the picture with the current color %s?"
+    },
+    {
+      "name": "painter_replace_same",
+      "value": "Choose a different color first, then long-press the color to replace"
+    },
+    {
+      "name": "painter_reduce",
+      "value": "Simplify colors"
+    },
+    {
+      "name": "painter_reduce_n",
+      "value": "%s colors"
+    },
+    {
+      "name": "painter_reduce_hint",
+      "value": "Colors in the picture now: %s. Merging similar colors into fewer makes the picture cleaner and easier to read on the LEDs; the clock shows up to 256."
+    },
+    {
+      "name": "painter_clear",
+      "value": "Clear"
+    },
+    {
+      "name": "painter_clear_q",
+      "value": "Clear the canvas?"
+    },
+    {
+      "name": "painter_clear_msg",
+      "value": "The whole picture becomes a plain black background (LEDs off). You can undo it afterwards."
+    },
+    {
+      "name": "painter_help_title",
+      "value": "How to use"
+    },
+    {
+      "name": "painter_help_draw",
+      "value": "Swipe with one finger to draw; tap to fill one pixel"
+    },
+    {
+      "name": "painter_help_pick",
+      "value": "Long-press the canvas to pick that pixel’s color"
+    },
+    {
+      "name": "painter_help_zoom",
+      "value": "Pinch and drag with two fingers to zoom and move"
+    },
+    {
+      "name": "painter_help_undo",
+      "value": "Tap with two fingers to undo, or use undo in the title bar"
+    },
+    {
+      "name": "painter_help_replace",
+      "value": "Long-press a color with a small dot in the color bar (one used in the picture) to replace it everywhere with the current color"
+    },
+    {
+      "name": "painter_help_eraser",
+      "value": "The eraser paints pixels black (LEDs off); with the eraser selected you can clear everything"
     }
   ]
 }

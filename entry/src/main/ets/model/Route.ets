@@ -35,10 +35,13 @@ export class FaceFileParam {
   file: string = '';
   /** 编辑「我的表盘」里的表盘时为它的 id，保存时覆盖原表盘；新表盘为空 */
   faceId: string = '';
+  /** 打开编辑器后直接进手绘 */
+  paint: boolean = false;
 
-  constructor(ip: string, file: string, faceId: string = '') {
+  constructor(ip: string, file: string, faceId: string = '', paint: boolean = false) {
     this.ip = ip;
     this.file = file;
     this.faceId = faceId;
+    this.paint = paint;
   }
 }

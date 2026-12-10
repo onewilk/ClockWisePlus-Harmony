@@ -6,6 +6,7 @@
     "pages/CustomFacePage",
     "pages/AboutPage",
     "pages/DeviceWebPage",
-    "pages/CustomFaceEditorPage"
+    "pages/CustomFaceEditorPage",
+    "pages/PixelPainterPage"
   ]
 }

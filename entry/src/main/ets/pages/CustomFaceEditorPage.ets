@@ -11,6 +11,7 @@ import {
 import { CustomFaceService, SlotResult } from '../service/CustomFaceService';
 import { FaceLibrary, LibraryFace } from '../service/FaceLibrary';
 import { FaceFileParam } from '../model/Route';
+import { PAINTED_FACE_KEY } from './PixelPainterPage';
 import { tr } from '../common/I18n';
 
 const FRAME_MS: number = 60;
@@ -77,6 +78,8 @@ struct CustomFaceEditorPage {
   @State faceId: string = '';
   private faceName: string = '';
   private leaving: boolean = false;
+  /** 从「手绘新表盘」进来：第一次显示时直接打开手绘 */
+  private paintOnShow: boolean = false;
   private timer: number = -1;
   private started: number = Date.now();
   private ready: boolean = false;
@@ -110,12 +113,67 @@ struct CustomFaceEditorPage {
       if (p.file !== undefined && p.file.length > 0) {
         this.loadDraft(p.file);
       }
+      this.paintOnShow = p.paint === true;
     }
+    // 上次没取走的手绘结果不算
+    AppStorage.setOrCreate<string>(PAINTED_FACE_KEY, '');
     this.pull();
   }
 
   onPageShow(): void {
     this.startLoop();
+    const painted: string | undefined = AppStorage.get<string>(PAINTED_FACE_KEY);
+    if (painted !== undefined && painted.length > 0) {
+      AppStorage.setOrCreate<string>(PAINTED_FACE_KEY, '');
+      this.usePainted(painted);
+    }
+    if (this.paintOnShow) {
+      this.paintOnShow = false;
+      setTimeout(() => {
+        this.openPainter();
+      }, 350);
+    }
+  }
+
+  // ---- 手绘 ----
+
+  /** 带着当前表盘去手绘：有背景就在上面改，没有就从黑底开始；时间样式用来叠在画布上预览 */
+  private openPainter(): void {
+    try {
+      if (this.needCrop && this.photo !== null) {
+        this.needCrop = false;
+        this.d.background = this.cropper.crop(this.photo, this.crop);
+      }
+      layoutTime(this.d);
+      const path: string = CwfFiles.writeCache(Ui.abilityContext(this.getUIContext()), encodeFace(this.d), 'painting.cwf');
+      Ui.push(this.getUIContext(), 'pages/PixelPainterPage', new FaceFileParam(this.ip, path));
+    } catch (e) {
+      this.toast(tr('face_editor_failed'));
+    }
+  }
+
+  /** 手绘页保存回来：换上画好的背景，照片裁剪不再生效 */
+  private usePainted(path: string): void {
+    try {
+      const bg = decodeFace(CwfFiles.read(path)).design.background;
+      if (bg === null) {
+        return;
+      }
+      this.d.background = bg;
+      if (this.photo !== null) {
+        this.photo.release();
+        this.photo = null;
+      }
+      this.hasPhoto = false;
+      this.zoom = MIN_ZOOM;
+      this.needCrop = false;
+      this.hasBackground = true;
+      this.dirty = true;
+      this.status = '';
+      this.tick();
+    } catch (e) {
+      this.toast(tr('face_read_failed'));
+    }
   }
 
   onPageHide(): void {
@@ -588,9 +646,17 @@ struct CustomFaceEditorPage {
   photoCard() {
     Card({ title: tr('editor_photo') }) {
       Column({ space: 10 }) {
-        GhostButton({ text: this.hasBackground ? tr('editor_change_photo') : tr('editor_pick_photo'), onTap: () => {
-          this.pickPhoto();
-        } })
+        Row({ space: 10 }) {
+          GhostButton({ text: this.hasBackground ? tr('editor_change_photo') : tr('editor_pick_photo'), onTap: () => {
+            this.pickPhoto();
+          } })
+            .layoutWeight(1)
+          GhostButton({ text: this.hasBackground ? tr('editor_edit_pixels') : tr('editor_draw'), onTap: () => {
+            this.openPainter();
+          } })
+            .layoutWeight(1)
+        }
+        .width('100%')
         if (this.hasPhoto) {
           Row({ space: 10 }) {
             Text(tr('editor_zoom')).fontSize(13).fontColor(T.sub)

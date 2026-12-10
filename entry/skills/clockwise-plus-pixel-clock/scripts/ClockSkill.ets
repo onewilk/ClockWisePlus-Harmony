@@ -1,4 +1,4 @@
-import { bundleManager, common, scriptManager } from '@kit.AbilityKit';
+import { bundleManager, common, scriptManager, wantConstant } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import BuildProfile from 'BuildProfile';
@@ -11,11 +11,14 @@ import { DeviceStore, SavedDevice } from '../../../src/main/ets/service/DeviceSt
 import { DiscoveredDevice, DiscoveryService } from '../../../src/main/ets/service/DiscoveryService';
 import { FaceLibrary, LibraryFace } from '../../../src/main/ets/service/FaceLibrary';
 import { ClockConfig, SetField } from '../../../src/main/ets/model/ClockConfig';
-import { DecodedFace, decodeFace, encodeFace } from '../../../src/main/ets/model/CustomFace';
+import { DecodedFace, FaceBackground, FaceDesign, decodeFace, encodeFace, layoutTime } from '../../../src/main/ets/model/CustomFace';
+import { PixelCanvas } from '../../../src/main/ets/model/PixelArt';
+import { FaceBuilder } from './FaceBuilder';
 import { CUSTOM_FACE_ID, FACES, FaceInfo, faceTitle } from '../../../src/main/ets/model/Faces';
 import {
-  FaceList, ZoneSetting, applyStyle, brightnessFromPercent, describeStyle, describeZone, hexColor, matchBuiltInFace, norm,
-  parseColor, parseFaceList, parseOnOff, parsePercent, parseTime, parseTimezone, percentFromBrightness, two
+  EFFECT_NAMES_ZH, FONT_NAMES_ZH, FaceList, PIXEL_GRID_SIZES, ZoneSetting, applyStyle, brightnessFromPercent, describeStyle,
+  describeZone, hexColor, matchBuiltInFace, namedColors, norm, parseColor, parseFaceList, parseOnOff, parsePercent, parseTime,
+  parseTimezone, percentFromBrightness, timeArea, two
 } from './SkillArgs';
 
 /**
@@ -23,7 +26,7 @@ import {
  * Skill 脚本随 App 安装，平台上的 SKILL.md 可能比手机上的 App 新：已有方法的参数只能往后加、不能改含义，
  * 每次返回都带 appVersion，Agent 据此判断手机上的 App 是否太旧。
  */
-const SKILL_VERSION: string = '1.1.0';
+const SKILL_VERSION: string = '1.2.0';
 /** 1.0.x 的 App 就有的能力（参数和含义保持不变） */
 const ABILITIES_1_0: string[] = ['listClocks', 'getClockStatus', 'setBrightness', 'setNightPolicy', 'listFaces', 'switchFace',
   'setAutoChange'];
@@ -31,6 +34,13 @@ const ABILITIES_1_0: string[] = ['listClocks', 'getClockStatus', 'setBrightness'
 const ABILITIES_1_1: string[] = ['getAppInfo', 'findClocks', 'addClock', 'renameClock', 'removeClock', 'setBrightnessMode',
   'setNightStyle', 'readLightSensor', 'setTimeFormat', 'setTimezone', 'setRotation', 'setAdvanced', 'setFaceRotation',
   'readCustomFace', 'styleCustomFace', 'resetCustomFace', 'renameMyFace', 'deleteMyFace', 'restartClock', 'eraseClockWifi'];
+/** 1.2.0 新增的能力：用 Agent 或 AI 给的背景生成自定义表盘 */
+const ABILITIES_1_2: string[] = ['getFaceOptions', 'createCustomFace', 'exportMyFace'];
+/** body 返回的 data 里用这个键带要授权给 Agent 读取的文件 URI，run() 取出来放进 ExecuteResult.uris */
+const URIS_KEY: string = '__uris';
+const DEFAULT_FACE_NAME: string = 'AI 表盘';
+/** 生成新表盘替换时钟里的表盘前，原表盘没收藏过时自动收进「我的表盘」用的名字 */
+const REPLACED_NAME: string = '替换前的表盘';
 
 function appVersion(): string {
   try {
@@ -148,7 +158,7 @@ export default class ClockSkill {
       const data: Record<string, Object> = {
         'appVersion': appVersion(),
         'skillVersion': SKILL_VERSION,
-        'abilities': ABILITIES_1_0.concat(ABILITIES_1_1),
+        'abilities': ABILITIES_1_0.concat(ABILITIES_1_1, ABILITIES_1_2),
         'customFaceFirmware': `v${CUSTOM_FACE_MIN_VERSION} 起`,
         'readFaceFirmware': `v${SLOT_READ_MIN_VERSION} 起`
       };
@@ -906,6 +916,153 @@ export default class ClockSkill {
     });
   }
 
+  // ======== 生成自定义表盘（1.2.0） ========
+
+  /** 生成表盘可以用的背景写法和样式选项；arg1 样式（可空），按它算出时间会占用的区域，方便规划背景构图 */
+  public async getFaceOptions(info: scriptManager.ArkTSScriptInfo, ...argv: string[]): Promise<void> {
+    await this.run(info, 'getFaceOptions', async (ctx: common.Context): Promise<Record<string, Object>> => {
+      const d = new FaceDesign();
+      const style: string = arg(argv, 0);
+      if (style.length > 0) {
+        try {
+          applyStyle(d, style);
+        } catch (e) {
+          throw invalid(`bad style ${style}`, (e as Error).message);
+        }
+      }
+      const fonts: Array<Record<string, Object>> = FONT_NAMES_ZH.map((n: string, i: number): Record<string, Object> => {
+        const r: Record<string, Object> = { 'id': i, 'name': n };
+        return r;
+      });
+      const data: Record<string, Object> = {
+        'screen': '64×64 像素，背景最多 256 种颜色（RGB565）；时间由时钟按当前时间画在背景上，不要把时间画进背景',
+        'backgrounds': [
+          'pixels:{"palette":["#000000","#FFD000"],"rows":["0011…", …]}：像素文本，rows 是 8/16/32/64 行的方阵，每个字符 0-9A-Za-z 对应 palette 下标（最多 62 色，「.」等于第 0 种），自动放大到 64×64',
+          'image:<base64 或 data URL>：图片（PNG/JPEG/WebP，建议 ≤512×512），居中裁成正方形后缩到 64×64',
+          'pixelimage:<base64>：像素风图片（比如 512×512 的 8 倍放大像素画），按格取样保持硬边',
+          'file://…：授权给像素时钟读取的图片文件',
+          'solid:#RRGGBB：纯色；gradient:#上,#下[,horizontal]：渐变',
+          'myface:<我的表盘名字>：沿用那个表盘的背景和样式；clock：沿用时钟里保存的表盘'
+        ],
+        'pixelGridSizes': PIXEL_GRID_SIZES,
+        'styleKeys': 'font 字体、color 时间颜色、layout 布局、backing 底板、backingColor 底板颜色、animation 动画、animationColor 动画颜色、position 位置；写成 key=value，多项用分号隔开',
+        'fonts': fonts,
+        'animations': EFFECT_NAMES_ZH.filter((n: string): boolean => n.length > 0),
+        'layouts': ['一行', '两行'],
+        'backings': ['大底板', '小底板', '关闭'],
+        'positions': ['上', '中', '下', '左上', '右上', '左下', '右下', 'x,y（时间中心，0–63）'],
+        'colors': namedColors(),
+        'timeArea': timeArea(d)
+      };
+      return data;
+    });
+  }
+
+  /**
+   * 用 Agent 或 AI 给的背景生成表盘，直接应用到时钟（替换 28 号表盘），并收进「我的表盘」：
+   * arg1 背景，arg2 样式（key=value;…，可空），arg3 名字（可空），arg4 时钟。
+   * 返回预览图和 .cwf 文件（授权给 Agent 读取）。
+   */
+  public async createCustomFace(info: scriptManager.ArkTSScriptInfo, ...argv: string[]): Promise<void> {
+    await this.run(info, 'createCustomFace', async (ctx: common.Context): Promise<Record<string, Object>> => {
+      const bgSpec: string = arg(argv, 0);
+      const style: string = arg(argv, 1);
+      const nameArg: string = arg(argv, 2);
+      if (bgSpec.length === 0) {
+        throw invalid('empty background', '还没有背景：可以给像素文本、图片、纯色或渐变，具体写法用 getFaceOptions 查看。');
+      }
+      FaceLibrary.init(ctx);
+      const target: Target = await this.target(ctx, arg(argv, 3));
+      this.requireCustomFace(target);
+      // 背景：先看是不是像素文本、图片、纯色、渐变；再看是不是沿用我的表盘或时钟里的
+      let d = new FaceDesign();
+      let canvas: PixelCanvas | null = null;
+      try {
+        canvas = await FaceBuilder.background(bgSpec);
+      } catch (e) {
+        throw invalid('bad background', (e as Error).message);
+      }
+      if (canvas === null) {
+        const q: string = norm(bgSpec);
+        let base: DecodedFace | null = null;
+        if (['clock', '时钟', '时钟里的', '当前'].indexOf(q) >= 0) {
+          base = await this.readSlot(target);
+          if (base === null) {
+            throw new Failure('ERR_NOT_FOUND', 'slot empty', '时钟里还没有保存自定义表盘，换一个背景吧。');
+          }
+        } else {
+          const name: string = bgSpec.startsWith('myface:') ? bgSpec.substring(7) : bgSpec;
+          const mine: LibraryFace = this.requireMine(name);
+          base = decodeFace(FaceLibrary.read(mine.id));
+        }
+        if (!base.hasAppearance) {
+          // 旧格式只有背景可用，样式从默认开始
+          const bg: FaceBackground | null = base.design.background;
+          d.background = bg;
+        } else {
+          d = base.design;
+        }
+      } else {
+        d.background = canvas.toBackground();
+      }
+      let done: string[] = [];
+      if (style.length > 0) {
+        try {
+          done = applyStyle(d, style);
+        } catch (e) {
+          throw invalid(`bad style ${style}`, (e as Error).message);
+        }
+      }
+      layoutTime(d);
+      const bytes: Uint8Array = encodeFace(d);
+      const backup: string = await this.backupSlot(target, bytes, REPLACED_NAME);
+      const r: SlotResult = await CustomFaceService.apply(target.dev.ip, bytes);
+      if (!r.ok) {
+        throw new Failure('ERR_CLOCK_REJECTED', r.code, r.message());
+      }
+      // 和 App 一样：应用过的表盘收进「我的表盘」
+      const saved: string = FaceLibrary.add(bytes, nameArg.length > 0 ? nameArg : DEFAULT_FACE_NAME).name;
+      const previewUri: string = FaceBuilder.writeOut(ctx, `${saved}.png`, await FaceBuilder.previewPng(d));
+      const fileUri: string = FaceBuilder.writeOut(ctx, FaceLibrary.fileName(saved), bytes);
+      const data: Record<string, Object> = {
+        'clock': clockTitle(target.dev),
+        'face': saved,
+        'style': describeStyle(d),
+        'changes': done,
+        'timeArea': timeArea(d),
+        'colorCount': d.background !== null ? FaceBuilder.colorCount(d.background) : 1,
+        'preview': previewUri,
+        'file': fileUri,
+        'backup': backup,
+        'note': [r.code === 'saved_night' ? '时钟正处于夜间大字模式，退出后才会显示' : '',
+          backup.length > 0 ? `时钟里原来的表盘已收进「我的表盘」，名字是「${backup}」` : '']
+          .filter((n: string): boolean => n.length > 0).join('；')
+      };
+      data[URIS_KEY] = [previewUri, fileUri];
+      return data;
+    });
+  }
+
+  /** 把「我的表盘」里的表盘导出成 .cwf 文件和预览图，授权给 Agent（比如发给朋友）：arg1 表盘名 */
+  public async exportMyFace(info: scriptManager.ArkTSScriptInfo, ...argv: string[]): Promise<void> {
+    await this.run(info, 'exportMyFace', async (ctx: common.Context): Promise<Record<string, Object>> => {
+      FaceLibrary.init(ctx);
+      const f: LibraryFace = this.requireMine(arg(argv, 0));
+      const bytes: Uint8Array = FaceLibrary.read(f.id);
+      let face: DecodedFace;
+      try {
+        face = decodeFace(bytes);
+      } catch (e) {
+        throw new Failure('ERR_CLOCK_REJECTED', 'damaged', `「${f.name}」的文件已损坏，可以删掉它。`);
+      }
+      const previewUri: string = FaceBuilder.writeOut(ctx, `${f.name}.png`, await FaceBuilder.previewPng(face.design));
+      const fileUri: string = FaceBuilder.writeOut(ctx, FaceLibrary.fileName(f.name), bytes);
+      const data: Record<string, Object> = { 'face': f.name, 'preview': previewUri, 'file': fileUri };
+      data[URIS_KEY] = [previewUri, fileUri];
+      return data;
+    });
+  }
+
   // ======== 维护 ========
 
   /** 重启时钟：arg1 确认 yes，arg2 时钟 */
@@ -1001,6 +1158,26 @@ export default class ClockSkill {
     }
   }
 
+  /** 时钟里保存的表盘（和 replacement 不同、且没收藏过）先收进「我的表盘」，返回收藏用的名字；读不了就跳过 */
+  private async backupSlot(t: Target, replacement: Uint8Array, name: string): Promise<string> {
+    if (!firmwareAtLeast(t.cfg.version, SLOT_READ_MIN_VERSION)) {
+      return '';
+    }
+    const r: SlotRead = await CustomFaceService.read(t.dev.ip);
+    if (!r.ok() || FaceLibrary.findSame(r.bytes) !== null) {
+      return '';
+    }
+    if (r.bytes.length === replacement.length && r.bytes.every((v: number, i: number): boolean => v === replacement[i])) {
+      return '';
+    }
+    try {
+      decodeFace(r.bytes);
+      return FaceLibrary.add(r.bytes, name).name;
+    } catch (e) {
+      return '';
+    }
+  }
+
   /** 读时钟 28 号里保存的表盘；没有保存返回 null */
   private async readSlot(t: Target): Promise<DecodedFace | null> {
     if (!firmwareAtLeast(t.cfg.version, SLOT_READ_MIN_VERSION)) {
@@ -1057,11 +1234,22 @@ export default class ClockSkill {
     // 服务层的提示文字走资源文件，Skill 不经过 EntryAbility.onCreate，这里先初始化
     initI18n(info.context as common.Context);
     try {
-      const data: Record<string, Object> = await body(info.context as common.Context);
+      const raw: Record<string, Object> = await body(info.context as common.Context);
+      const uris: Object | undefined = raw[URIS_KEY];
+      const data: Record<string, Object> = {};
+      Object.keys(raw).forEach((k: string) => {
+        if (k !== URIS_KEY) {
+          data[k] = raw[k];
+        }
+      });
       const payload: Record<string, Object> = {
         'type': 'result', 'status': 'success', 'appVersion': appVersion(), 'skillVersion': SKILL_VERSION, 'data': data
       };
       result = { code: 0, result: payload };
+      if (uris !== undefined && Array.isArray(uris)) {
+        result.uris = uris as string[];
+        result.flags = wantConstant.Flags.FLAG_AUTH_READ_URI_PERMISSION;
+      }
     } catch (e) {
       let errCode: string = 'ERR_INTERNAL';
       let suggestion: string = '时钟没有回应，稍后再试试。';

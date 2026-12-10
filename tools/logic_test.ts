@@ -3,9 +3,10 @@ import { ConfigDiff } from './service/ConfigDiff';
 import { ClockService } from './service/ClockService';
 import {
   parseTime, parseOnOff, parsePercent, matchBuiltInFace, parseFaceList, parseTimezone, parseColor, hexColor, applyStyle,
-  describeStyle, fontIdOf, effectIdOf, brightnessFromPercent, percentFromBrightness
+  describeStyle, fontIdOf, effectIdOf, brightnessFromPercent, percentFromBrightness, parsePixelArt, parseFillBackground, timeArea
 } from './model/SkillArgs';
-import { FaceDesign, LAYOUT_TWO_ROWS, BACKING_LARGE, BACKING_OFF, encodeFace, decodeFace } from './model/CustomFace';
+import { PixelCanvas, PixelHistory } from './model/PixelArt';
+import { FaceDesign, LAYOUT_TWO_ROWS, BACKING_LARGE, BACKING_OFF, encodeFace, decodeFace, rgbTo565, layoutTime } from './model/CustomFace';
 
 let fail = 0;
 function eq(a: any, b: any, msg: string) {
@@ -163,6 +164,88 @@ let crc = 0xffffffff;
 for (let i = 0; i < crcAt; i++) { crc ^= legacy[i]; for (let b = 0; b < 8; b++) { crc = (crc >>> 1) ^ ((crc & 1) !== 0 ? 0xedb88320 : 0); } }
 new DataView(legacy.buffer).setUint32(crcAt, (~crc) >>> 0, true);
 eq(decodeFace(legacy).hasAppearance, false, 'font 8 is legacy');
+
+// ---- 手绘像素画 ----
+const pc = PixelCanvas.filled(0);
+pc.line(0, 0, 63, 63, 0xffff);
+eq([pc.get(0, 0), pc.get(31, 31), pc.get(63, 63), pc.get(1, 0)], [0xffff, 0xffff, 0xffff, 0], 'line diagonal');
+pc.rect(10, 10, 20, 15, 0xf800, false);
+eq([pc.get(10, 10), pc.get(20, 15), pc.get(15, 12)], [0xf800, 0xf800, 0], 'rect outline');
+pc.rect(10, 10, 20, 15, 0x07e0, true);
+eq(pc.get(15, 12), 0x07e0, 'rect filled');
+const fc = PixelCanvas.filled(0);
+fc.rect(0, 0, 9, 9, 0xffff, false);
+fc.fill(5, 5, 0x001f);
+eq([fc.get(5, 5), fc.get(0, 0), fc.get(20, 20)], [0x001f, 0xffff, 0], 'fill stays inside border');
+fc.fill(20, 20, 0xf800);
+eq([fc.get(20, 20), fc.get(5, 5), fc.get(63, 63)], [0xf800, 0x001f, 0xf800], 'fill outside region');
+const ec = PixelCanvas.filled(0);
+ec.ellipse(0, 0, 10, 10, 0xffff, true);
+eq([ec.get(5, 5), ec.get(0, 0), ec.get(5, 0)], [0xffff, 0, 0xffff], 'ellipse filled');
+const dc = PixelCanvas.filled(0);
+dc.dot(5, 5, 0xffff, 3);
+eq([dc.get(4, 4), dc.get(6, 6), dc.get(7, 7)], [0xffff, 0xffff, 0], 'dot size 3');
+eq(PixelCanvas.mirrorX(0), 63, 'mirror x');
+const hist = new PixelHistory();
+const hc = PixelCanvas.filled(0);
+hist.push(hc);
+const after = hc.copy();
+after.set(1, 1, 0xffff);
+const undone = hist.undo(after) as PixelCanvas;
+eq([undone.get(1, 1), hist.canRedo()], [0, true], 'undo');
+const fwd = hist.redo(undone) as PixelCanvas;
+eq(fwd.get(1, 1), 0xffff, 'redo');
+// 转背景：少于 256 色原样保留
+const few = PixelCanvas.filled(0x1234);
+few.set(3, 3, 0xabcd);
+const fbg = few.toBackground();
+eq(PixelCanvas.fromBackground(fbg).equals(few), true, 'toBackground exact');
+eq(few.colorCount(), 2, 'color count');
+// 超过 256 色时量化，结果不超过 256 色
+const many = new PixelCanvas();
+for (let i = 0; i < 4096; i++) { many.px[i] = (i * 37) & 0xffff; }
+eq(many.colorCount() > 256, true, 'many colors');
+eq(PixelCanvas.fromBackground(many.toBackground()).colorCount() <= 256, true, 'quantized to 256');
+
+
+// ---- 像素文本、纯色、渐变 ----
+const art = parsePixelArt(JSON.stringify({ palette: ['#000000', '#FF0000'], rows: ['10000000', '00000000', '00000000', '00000000', '00000000', '00000000', '00000000', '0000000.'] }));
+eq([art.get(0, 0), art.get(7, 7), art.get(8, 8), art.get(63, 63)], [rgbTo565(0xff0000), rgbTo565(0xff0000), 0, 0], 'pixel art 8x8 scaled');
+threw = '';
+try { parsePixelArt('{"palette":["#000000"],"rows":["00","00","00"]}'); } catch (e) { threw = (e as Error).message; }
+eq(threw.indexOf('8、16、32 或 64') >= 0, true, 'pixel art bad rows');
+threw = '';
+try { parsePixelArt('{"palette":["#zzzzzz"],"rows":["00000000","00000000","00000000","00000000","00000000","00000000","00000000","00000000"]}'); } catch (e) { threw = (e as Error).message; }
+eq(threw.indexOf('不认识') >= 0, true, 'pixel art bad color');
+threw = '';
+try { parsePixelArt('not json'); } catch (e) { threw = (e as Error).message; }
+eq(threw.indexOf('JSON') >= 0, true, 'pixel art not json');
+const solid = parseFillBackground('solid:#FF0000') as PixelCanvas;
+eq([solid.get(0, 0), solid.colorCount()], [rgbTo565(0xff0000), 1], 'solid');
+const grad = parseFillBackground('gradient:#000000,#FFFFFF') as PixelCanvas;
+eq([grad.get(5, 0), grad.get(5, 63), grad.get(0, 32) === grad.get(63, 32)], [0, 0xffff, true], 'vertical gradient');
+const gradH = parseFillBackground('gradient:#000000,#FFFFFF,horizontal') as PixelCanvas;
+eq([gradH.get(0, 5), gradH.get(63, 5)], [0, 0xffff], 'horizontal gradient');
+eq(parseFillBackground('image:xxx'), null, 'not a fill');
+const ta = new FaceDesign();
+applyStyle(ta, 'position=下');
+const area = timeArea(ta);
+eq((area['bottom'] as number) <= 63 && (area['top'] as number) > 32, true, 'time area bottom');
+
+// 整色替换、减少颜色
+const rc = PixelCanvas.filled(0x1111);
+rc.set(2, 2, 0x2222);
+eq(rc.replaceColor(0x1111, 0x3333), 4095, 'replace color count');
+eq([rc.get(0, 0), rc.get(2, 2)], [0x3333, 0x2222], 'replace color result');
+const red = new PixelCanvas();
+for (let i = 0; i < 4096; i++) { red.px[i] = rgbTo565(((i % 64) * 4) << 16 | (Math.floor(i / 64) * 4) << 8 | 0x40); }
+const before = red.colorCount();
+red.reduceColors(16);
+eq(before > 16 && red.colorCount() <= 16 && red.colorCount() >= 8, true, 'reduce colors to 16');
+const two = PixelCanvas.filled(0);
+two.set(0, 0, 0xffff);
+two.reduceColors(16);
+eq(two.colorCount(), 2, 'reduce keeps few colors');
 
 console.log(fail === 0 ? 'ALL PASS' : `${fail} FAILED`);
 if (fail > 0) { throw new Error(`${fail} FAILED`); }

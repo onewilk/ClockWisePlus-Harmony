@@ -2,8 +2,9 @@ import { ClockConfig } from '../../../src/main/ets/model/ClockConfig';
 import { FACES, FaceInfo } from '../../../src/main/ets/model/Faces';
 import {
   BACKING_LARGE, BACKING_OFF, BACKING_SMALL, DEFAULT_EFFECT_COLORS, EFFECT_NONE, FaceDesign, GLYPHS, LAYOUT_ONE_ROW,
-  LAYOUT_TWO_ROWS, SIDE, c565ToRgb, layoutTime, rgbTo565
+  LAYOUT_TWO_ROWS, SIDE, TimeLayout, c565ToRgb, layoutTime, rgbTo565
 } from '../../../src/main/ets/model/CustomFace';
+import { PixelCanvas } from '../../../src/main/ets/model/PixelArt';
 
 /**
  * 小艺 Skill 的参数解析（纯函数，tools/logic_test 里有测试）。
@@ -310,6 +311,14 @@ export function parseColor(s: string): number {
   return -1;
 }
 
+/** 颜色名和对应的 #RRGGBB，给 Agent 看可选的颜色 */
+export function namedColors(): Array<Record<string, Object>> {
+  return COLORS.map((c: NamedColor): Record<string, Object> => {
+    const r: Record<string, Object> = { 'name': c.names[0], 'hex': hexColor(c.rgb) };
+    return r;
+  });
+}
+
 export function hexColor(rgb: number): string {
   const s: string = (rgb & 0xffffff).toString(16).toUpperCase();
   return '#' + '000000'.substring(s.length) + s;
@@ -544,4 +553,125 @@ export function applyStyle(d: FaceDesign, changes: string): string[] {
   // 夹到屏幕内，和编辑器保存前一样
   layoutTime(d);
   return done;
+}
+
+// ---- 背景：像素文本、纯色、渐变 ----
+
+/** 像素文本里一个字符对应调色板的第几种颜色：0-9、A-Z、a-z，最多 62 种；「.」等于第 0 种 */
+const PIXEL_CHARS: string = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+export const PIXEL_GRID_SIZES: number[] = [8, 16, 32, 64];
+
+/**
+ * 像素文本：{"palette": ["#000000", "#FFD000", ...], "rows": ["0011..", ...]}。
+ * rows 是 N 行、每行 N 个字符的方阵，N 为 8/16/32/64，放大到 64×64（每格 64/N 像素）。
+ * 不合法时抛出中文原因。
+ */
+export function parsePixelArt(text: string): PixelCanvas {
+  let obj: Record<string, Object>;
+  try {
+    obj = JSON.parse(text) as Record<string, Object>;
+  } catch (e) {
+    throw new Error('像素图不是合法的 JSON，要写成 {"palette":[...],"rows":[...]}');
+  }
+  const paletteRaw = obj['palette'];
+  const rowsRaw = obj['rows'];
+  if (!Array.isArray(paletteRaw) || !Array.isArray(rowsRaw)) {
+    throw new Error('像素图要有 palette（颜色数组）和 rows（每行一个字符串）');
+  }
+  const palette: number[] = [];
+  const pal = paletteRaw as Array<Object>;
+  if (pal.length === 0 || pal.length > PIXEL_CHARS.length) {
+    throw new Error(`palette 要有 1 到 ${PIXEL_CHARS.length} 种颜色`);
+  }
+  for (let i = 0; i < pal.length; i++) {
+    const rgb: number = parseColor(String(pal[i]));
+    if (rgb < 0) {
+      throw new Error(`palette 第 ${i + 1} 个颜色「${String(pal[i])}」不认识，要写成 #RRGGBB`);
+    }
+    palette.push(rgbTo565(rgb));
+  }
+  const rows: string[] = (rowsRaw as Array<Object>).map((r: Object): string => String(r).replace(/\s/g, ''));
+  const n: number = rows.length;
+  if (PIXEL_GRID_SIZES.indexOf(n) < 0) {
+    throw new Error(`rows 要有 8、16、32 或 64 行，现在是 ${n} 行`);
+  }
+  const scale: number = SIDE / n;
+  const c = new PixelCanvas();
+  for (let y = 0; y < n; y++) {
+    const row: string = rows[y];
+    if (row.length !== n) {
+      throw new Error(`第 ${y + 1} 行有 ${row.length} 个字符，要和行数一样是 ${n} 个`);
+    }
+    for (let x = 0; x < n; x++) {
+      const ch: string = row.charAt(x);
+      const k: number = ch === '.' ? 0 : PIXEL_CHARS.indexOf(ch);
+      if (k < 0 || k >= palette.length) {
+        throw new Error(`第 ${y + 1} 行第 ${x + 1} 个字符「${ch}」不在调色板里`);
+      }
+      for (let dy = 0; dy < scale; dy++) {
+        for (let dx = 0; dx < scale; dx++) {
+          c.set(x * scale + dx, y * scale + dy, palette[k]);
+        }
+      }
+    }
+  }
+  return c;
+}
+
+/** 纯色「solid:#RRGGBB」或渐变「gradient:#上,#下」（加「,horizontal」为左到右）；不是这两种写法返回 null */
+export function parseFillBackground(spec: string): PixelCanvas | null {
+  const s: string = spec.trim();
+  const solid = s.match(/^solid:(.+)$/i);
+  if (solid !== null) {
+    const rgb: number = parseColor(solid[1]);
+    if (rgb < 0) {
+      throw new Error(`纯色背景的颜色「${solid[1]}」不认识`);
+    }
+    return PixelCanvas.filled(rgbTo565(rgb));
+  }
+  const grad = s.match(/^gradient:(.+)$/i);
+  if (grad === null) {
+    return null;
+  }
+  const parts: string[] = grad[1].split(/[,，]/).map((p: string): string => p.trim()).filter((p: string): boolean => p.length > 0);
+  const horizontal: boolean = parts.length > 0 && ['horizontal', 'h', '横向', '水平'].indexOf(parts[parts.length - 1].toLowerCase()) >= 0;
+  const colorsText: string[] = horizontal ? parts.slice(0, parts.length - 1) : parts;
+  if (colorsText.length < 2) {
+    throw new Error('渐变至少要两个颜色，比如 gradient:#102040,#FF8040');
+  }
+  const stops: number[] = colorsText.map((t: string): number => parseColor(t));
+  const bad: number = stops.indexOf(-1);
+  if (bad >= 0) {
+    throw new Error(`渐变的颜色「${colorsText[bad]}」不认识`);
+  }
+  const c = new PixelCanvas();
+  for (let i = 0; i < SIDE; i++) {
+    const t: number = i / (SIDE - 1) * (stops.length - 1);
+    const k: number = Math.min(stops.length - 2, Math.floor(t));
+    const f: number = t - k;
+    const a: number = stops[k];
+    const b: number = stops[k + 1];
+    const ch = (shift: number): number => Math.round(((a >> shift) & 255) * (1 - f) + ((b >> shift) & 255) * f);
+    const color: number = rgbTo565((ch(16) << 16) | (ch(8) << 8) | ch(0));
+    for (let j = 0; j < SIDE; j++) {
+      if (horizontal) {
+        c.set(i, j, color);
+      } else {
+        c.set(j, i, color);
+      }
+    }
+  }
+  return c;
+}
+
+/** 时间（含底板）占用的区域，给 Agent 规划背景构图用 */
+export function timeArea(d: FaceDesign): Record<string, Object> {
+  const t: TimeLayout = layoutTime(d);
+  const r: Record<string, Object> = {
+    'left': Math.max(0, t.boundsLeft),
+    'top': Math.max(0, t.boundsTop),
+    'right': Math.min(SIDE - 1, t.boundsRight - 1),
+    'bottom': Math.min(SIDE - 1, t.boundsBottom - 1)
+  };
+  return r;
 }

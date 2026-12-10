@@ -39,6 +39,52 @@ export class CwfPainter {
     ctx.drawImage(this.pm, 0, 0, w, h);
   }
 
+  /**
+   * 手绘用：只画 (sx, sy) 起、边长 size 格的区域，铺满画布；cell 够大时画网格线。
+   * 区域可以是小数（放大后平移），关掉平滑保持像素方块。
+   */
+  paintRegion(ctx: CanvasRenderingContext2D, frame: Uint16Array, sx: number, sy: number, size: number, grid: boolean): void {
+    const w: number = ctx.width;
+    const h: number = ctx.height;
+    if (w <= 0 || h <= 0) {
+      return;
+    }
+    frameToRgba(frame, this.rgba);
+    if (this.pm === null) {
+      this.pm = image.createPixelMapSync(this.buf, {
+        size: { width: SIDE, height: SIDE },
+        srcPixelFormat: image.PixelMapFormat.RGBA_8888,
+        pixelFormat: image.PixelMapFormat.RGBA_8888,
+        alphaType: image.AlphaType.OPAQUE
+      });
+    } else {
+      this.pm.writeBufferToPixelsSync(this.buf);
+    }
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(this.pm, sx, sy, size, size, 0, 0, w, h);
+    const cell: number = w / size;
+    if (!grid || cell < 6) {
+      return;
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const first: number = Math.ceil(sx);
+    for (let gx = first; gx <= sx + size; gx++) {
+      const x: number = Math.round((gx - sx) * cell) + 0.5;
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, h);
+    }
+    const firstY: number = Math.ceil(sy);
+    for (let gy = firstY; gy <= sy + size; gy++) {
+      const y: number = Math.round((gy - sy) * cell) + 0.5;
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+    }
+    ctx.stroke();
+  }
+
   release(): void {
     if (this.pm !== null) {
       this.pm.release();

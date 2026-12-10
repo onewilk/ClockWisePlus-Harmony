@@ -55,11 +55,12 @@ These screenshots were taken on emulators connected to a simulated clock on the 
   - Native editor: pick a photo, drag to crop and pinch to zoom; set the time's position, layout, font (8 to choose from), colors, backing and one of 7 effects. The animated preview matches the clock pixel for pixel.
   - My Faces: faces you apply or save are kept on the device, so you can switch back to them, edit, rename, share or delete them any time.
   - `.cwf` face files: open them from Files with "Open with", or share them from a chat app to Pixel Clock; send a face to friends through the system share sheet. The files also work with the face maker on the clock's own web page.
+  - Drawing: a one-screen pixel art editor with pen, eraser, fill, shapes and color picker; long-press to pick a color, pinch to zoom, tap with two fingers to undo; replace a color everywhere, simplify colors (merge similar ones), mirror drawing and clear; you can also touch up a photo background pixel by pixel.
   - Reading the face back from the clock (firmware v4.42 or later): face 28 in clock settings and on the custom face page shows the face actually saved on the clock, and "Read from clock" opens it in the preview sheet so you can keep, edit or share it. It is read fresh each time the page opens, never cached on the device.
 - **Works without a clock**: face previews still show, and switching options are greyed out with the reason. Custom faces (My Faces, creating, importing, sharing) don't need a clock.
 - **Tablets and PCs**: when the content area is 840vp or wider (tablets in landscape, PC windows), the home screen, clock settings, custom face, editor and about pages switch to two columns, and back to one when the window gets narrower. On PCs, clickable items highlight when the mouse hovers over them.
 - **Clock web page as a fallback**: "Web" on a clock card on the home screen opens the clock's own settings page inside the app, so new firmware features are still reachable before the app supports them.
-- **Celia Skill** (`entry/skills/clockwise-plus-pixel-clock`): control the clock by talking or typing to Celia (Xiaoyi). It covers everything in the app except Wi-Fi setup and making faces from photos: finding and adding clocks, every setting, switching faces and the rotation list, reading and restyling the custom face, managing My Faces, and restarting. Restarting, clearing Wi-Fi and deleting only happen after the user confirms. The Skill has to be imported on the Xiaoyi open platform before use, needs Pixel Clock 1.1.0 or later on the phone, and its text is Chinese only.
+- **Celia Skill** (`entry/skills/clockwise-plus-pixel-clock`): control the clock by talking or typing to Celia (Xiaoyi). It covers everything in the app except Wi-Fi setup: finding and adding clocks, every setting, switching faces and the rotation list, reading and restyling the custom face, managing My Faces, and restarting. From 1.2.0 it can also turn a background from the agent or an AI model (pixel text, an image, a solid color or a gradient) plus font, color and position options into a face and put it on the clock straight away. Restarting, clearing Wi-Fi and deleting only happen after the user confirms. The Skill has to be imported on the Xiaoyi open platform before use, needs Pixel Clock 1.1.0 or later on the phone, and its text is Chinese only.
 - **English and Chinese**: Simplified Chinese when the system language is Chinese, English for any other language. There is no language switch inside the app; if you change the system language while the app is open, the app follows.
 - **Clocks online worldwide**: "Help & about" links to a map of running clocks around the world (provided by the firmware author).
 
@@ -102,6 +103,7 @@ entry/src/main/ets/
 │   ├── ClockConfig.ets        # config fields, response header parsing, checks before writing, UTC offset / POSIX, RGB565
 │   ├── Faces.ets              # metadata for the 28 faces
 │   ├── CustomFace.ets         # .cwf encoding and decoding, photo quantization, time layout and effect rendering (ported from the clock's face maker)
+│   ├── PixelArt.ets           # pixel art: pen, line, rectangle, ellipse, fill, undo, conversion to a 256-color background
 │   └── Route.ets              # page parameters
 ├── service/
 │   ├── ClockHttp.ets          # HTTP wrapper that keeps response headers
@@ -118,6 +120,7 @@ entry/src/main/ets/
     ├── ConfigPage.ets         # clock settings: Faces / Settings / Maintenance
     ├── CustomFacePage.ets     # custom face: My Faces, import .cwf, restore default
     ├── CustomFaceEditorPage.ets # face editor
+    ├── PixelPainterPage.ets   # drawing a background (64×64 pixel art)
     ├── DeviceWebPage.ets      # in-app web page (the clock's own page and all external links)
     └── AboutPage.ets          # help, FAQ, privacy, links
 entry/src/main/resources/
@@ -131,7 +134,8 @@ entry/skills/clockwise-plus-pixel-clock/
 ├── references/clis/           # definition of ohos-arkTSScript
 └── scripts/
     ├── ClockSkill.ets         # Skill entry; each public method is one ability
-    └── SkillArgs.ets          # parsing for time zones, colors, face names, face styles and so on (unit tested)
+    ├── SkillArgs.ets          # parsing for time zones, colors, face names, face styles, pixel text and so on (unit tested)
+    └── FaceBuilder.ets        # building faces: image decoding and sampling, preview images, exported files
 ```
 
 ## Technical notes

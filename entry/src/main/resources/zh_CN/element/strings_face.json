@@ -50,11 +50,11 @@
     },
     {
       "name": "editor_hint_bg",
-      "value": "拖动时间可以移动位置。想换背景，点下面「更换照片」。"
+      "value": "拖动时间可以移动位置。想换背景，点下面「更换照片」或「修改像素」。"
     },
     {
       "name": "editor_hint_empty",
-      "value": "先选一张照片，时钟屏幕只有 64×64 像素。"
+      "value": "先选一张照片或者手绘一张，时钟屏幕只有 64×64 像素。"
     },
     {
       "name": "editor_hint_photo",
@@ -74,7 +74,7 @@
     },
     {
       "name": "editor_photo",
-      "value": "照片"
+      "value": "背景"
     },
     {
       "name": "editor_photo_failed",
@@ -82,7 +82,7 @@
     },
     {
       "name": "editor_photo_tip",
-      "value": "时钟分辨率只有 64×64，适合放大照片的局部做像素风，远看效果更好；也可以用 AI 工具做一张 64×64 的像素图再选进来。"
+      "value": "时钟分辨率只有 64×64，适合放大照片的局部做像素风，远看效果更好；也可以手绘，或者用 AI 工具做一张 64×64 的像素图再选进来。选照片后点「修改像素」可以在照片上逐格修改。"
     },
     {
       "name": "editor_pick_photo",
@@ -338,7 +338,7 @@
     },
     {
       "name": "face_make_desc",
-      "value": "选一张照片裁成 64×64，设置时间的位置、字体、颜色、底板和附加动画，做好后应用到时钟，或分享给朋友。"
+      "value": "选一张照片裁成 64×64，或者逐格手绘，再设置时间的位置、字体、颜色、底板和附加动画，做好后应用到时钟，或分享给朋友。"
     },
     {
       "name": "face_make_new",
@@ -611,6 +611,174 @@
     {
       "name": "face_slot_saved_as",
       "value": "时钟里保存的是「%s」"
+    },
+    {
+      "name": "painter_title",
+      "value": "手绘背景"
+    },
+    {
+      "name": "painter_tool_pen",
+      "value": "画笔"
+    },
+    {
+      "name": "painter_tool_eraser",
+      "value": "橡皮"
+    },
+    {
+      "name": "painter_tool_fill",
+      "value": "油漆桶"
+    },
+    {
+      "name": "painter_tool_line",
+      "value": "直线"
+    },
+    {
+      "name": "painter_tool_rect",
+      "value": "矩形"
+    },
+    {
+      "name": "painter_tool_ellipse",
+      "value": "椭圆"
+    },
+    {
+      "name": "painter_tool_pick",
+      "value": "取色"
+    },
+    {
+      "name": "painter_outline",
+      "value": "空心"
+    },
+    {
+      "name": "painter_filled",
+      "value": "实心"
+    },
+    {
+      "name": "painter_size",
+      "value": "粗细"
+    },
+    {
+      "name": "painter_custom",
+      "value": "自定义颜色"
+    },
+    {
+      "name": "painter_grid",
+      "value": "网格"
+    },
+    {
+      "name": "painter_mirror",
+      "value": "左右对称"
+    },
+    {
+      "name": "painter_undo",
+      "value": "撤销"
+    },
+    {
+      "name": "painter_redo",
+      "value": "重做"
+    },
+    {
+      "name": "painter_leave_q",
+      "value": "还没保存"
+    },
+    {
+      "name": "painter_leave_msg",
+      "value": "保存后回到表盘编辑器，背景换成这张画。"
+    },
+    {
+      "name": "editor_draw",
+      "value": "手绘"
+    },
+    {
+      "name": "editor_edit_pixels",
+      "value": "修改像素"
+    },
+    {
+      "name": "face_make_draw",
+      "value": "手绘新表盘"
+    },
+    {
+      "name": "painter_tool_shape",
+      "value": "形状"
+    },
+    {
+      "name": "painter_more",
+      "value": "更多"
+    },
+    {
+      "name": "painter_fill_hint",
+      "value": "点一下，把相连的同色区域填成当前颜色"
+    },
+    {
+      "name": "painter_pick_hint",
+      "value": "点画布上的颜色来取色。平时用任何工具长按画布也能取色"
+    },
+    {
+      "name": "painter_picked",
+      "value": "已取色"
+    },
+    {
+      "name": "painter_replace",
+      "value": "整色替换"
+    },
+    {
+      "name": "painter_replace_q",
+      "value": "把图里所有 %s 换成当前颜色 %s？"
+    },
+    {
+      "name": "painter_replace_same",
+      "value": "先选一个别的颜色，再长按要替换的颜色"
+    },
+    {
+      "name": "painter_reduce",
+      "value": "颜色精简"
+    },
+    {
+      "name": "painter_reduce_n",
+      "value": "%s 种"
+    },
+    {
+      "name": "painter_reduce_hint",
+      "value": "现在用了 %s 种颜色。把相近的颜色合并成更少的几种，画面更干净，在 LED 上看得更清楚；时钟最多显示 256 种。"
+    },
+    {
+      "name": "painter_clear",
+      "value": "清空"
+    },
+    {
+      "name": "painter_clear_q",
+      "value": "清空画布？"
+    },
+    {
+      "name": "painter_clear_msg",
+      "value": "整幅画会变成纯黑背景（LED 不亮）。清空后可以用撤销找回。"
+    },
+    {
+      "name": "painter_help_title",
+      "value": "操作说明"
+    },
+    {
+      "name": "painter_help_draw",
+      "value": "单指滑动作画，轻点画一格"
+    },
+    {
+      "name": "painter_help_pick",
+      "value": "长按画布，取那一格的颜色"
+    },
+    {
+      "name": "painter_help_zoom",
+      "value": "双指缩放、移动画布"
+    },
+    {
+      "name": "painter_help_undo",
+      "value": "双指轻点撤销，也可以点标题栏的撤销"
+    },
+    {
+      "name": "painter_help_replace",
+      "value": "长按色条里带小圆点的颜色（画面里用到的），把它整体换成当前颜色"
+    },
+    {
+      "name": "painter_help_eraser",
+      "value": "橡皮把像素涂黑（LED 不亮）；选橡皮时可以一键清空"
     }
   ]
 }

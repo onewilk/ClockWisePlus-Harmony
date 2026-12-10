@@ -62,6 +62,9 @@ export async function runSkillDebug(ctx: common.UIAbilityContext, want: Want): P
     case 'resetCustomFace': await skill.resetCustomFace(info, ...args); break;
     case 'renameMyFace': await skill.renameMyFace(info, ...args); break;
     case 'deleteMyFace': await skill.deleteMyFace(info, ...args); break;
+    case 'getFaceOptions': await skill.getFaceOptions(info, ...args); break;
+    case 'createCustomFace': await skill.createCustomFace(info, ...args); break;
+    case 'exportMyFace': await skill.exportMyFace(info, ...args); break;
     case 'restartClock': await skill.restartClock(info, ...args); break;
     case 'eraseClockWifi': await skill.eraseClockWifi(info, ...args); break;
     default:

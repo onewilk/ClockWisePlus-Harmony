@@ -860,9 +860,17 @@ struct CustomFacePage {
           .fontSize(12)
           .fontColor(T.sub)
           .lineHeight(18)
-        GhostButton({ text: tr('face_make_new'), onTap: () => {
-          Ui.push(this.getUIContext(), 'pages/CustomFaceEditorPage', new FaceFileParam(this.ip, ''));
-        } })
+        Row({ space: 10 }) {
+          GhostButton({ text: tr('face_make_new'), onTap: () => {
+            Ui.push(this.getUIContext(), 'pages/CustomFaceEditorPage', new FaceFileParam(this.ip, ''));
+          } })
+            .layoutWeight(1)
+          GhostButton({ text: tr('face_make_draw'), onTap: () => {
+            Ui.push(this.getUIContext(), 'pages/CustomFaceEditorPage', new FaceFileParam(this.ip, '', '', true));
+          } })
+            .layoutWeight(1)
+        }
+        .width('100%')
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
