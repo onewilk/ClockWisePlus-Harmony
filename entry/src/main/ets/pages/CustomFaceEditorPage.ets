@@ -5,7 +5,7 @@ import { Ui } from '../common/Ui';
 import { CwfFiles } from '../common/CwfFiles';
 import { CwfPainter, PhotoCropper, PhotoSource, CropState, loadPhoto } from '../common/CwfPainter';
 import {
-  FaceDesign, TimeLayout, FONT_ORDER, fontNames, layoutOptions, backingOptions, effectOptions, NamedValue,
+  FaceBackground, FaceDesign, TimeLayout, FONT_ORDER, fontNames, layoutOptions, backingOptions, effectOptions, NamedValue,
   SAMPLE_TIMES, BACKING_OFF, EFFECT_NONE, SIDE, renderFace, encodeFace, decodeFace, layoutTime
 } from '../model/CustomFace';
 import { CustomFaceService, SlotResult } from '../service/CustomFaceService';
@@ -80,6 +80,8 @@ struct CustomFaceEditorPage {
   private leaving: boolean = false;
   /** 从「手绘新表盘」进来：第一次显示时直接打开手绘 */
   private paintOnShow: boolean = false;
+  /** 原图：打开的已保存表盘、或选好的照片裁出来的背景。手绘时橡皮擦回它；空白开始时为 null（黑色） */
+  private baseBg: FaceBackground | null = null;
   private timer: number = -1;
   private started: number = Date.now();
   private ready: boolean = false;
@@ -144,9 +146,20 @@ struct CustomFaceEditorPage {
         this.needCrop = false;
         this.d.background = this.cropper.crop(this.photo, this.crop);
       }
+      // 照片还在裁剪状态时，原图就是现在裁出来的这张
+      if (this.photo !== null) {
+        this.baseBg = this.d.background;
+      }
       layoutTime(this.d);
-      const path: string = CwfFiles.writeCache(Ui.abilityContext(this.getUIContext()), encodeFace(this.d), 'painting.cwf');
-      Ui.push(this.getUIContext(), 'pages/PixelPainterPage', new FaceFileParam(this.ip, path));
+      const ctx = Ui.abilityContext(this.getUIContext());
+      const path: string = CwfFiles.writeCache(ctx, encodeFace(this.d), 'painting.cwf');
+      const param = new FaceFileParam(this.ip, path);
+      if (this.baseBg !== null) {
+        const base = new FaceDesign();
+        base.background = this.baseBg;
+        param.base = CwfFiles.writeCache(ctx, encodeFace(base), 'painting_base.cwf');
+      }
+      Ui.push(this.getUIContext(), 'pages/PixelPainterPage', param);
     } catch (e) {
       this.toast(tr('face_editor_failed'));
     }
@@ -314,6 +327,7 @@ struct CustomFaceEditorPage {
     try {
       const decoded = decodeFace(CwfFiles.read(path));
       this.d = decoded.design;
+      this.baseBg = decoded.design.background;
       this.hasBackground = true;
       if (!decoded.hasAppearance) {
         this.status = tr('editor_legacy_file');
@@ -418,6 +432,8 @@ struct CustomFaceEditorPage {
       this.crop = new CropState();
       this.zoom = MIN_ZOOM;
       this.hasPhoto = true;
+      // 换了照片：原图改成这张照片（打开手绘时按当时的裁剪算）
+      this.baseBg = null;
       this.hasBackground = true;
       this.needCrop = true;
       this.dirty = true;

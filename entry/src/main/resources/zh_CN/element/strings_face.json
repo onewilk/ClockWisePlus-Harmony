@@ -778,7 +778,19 @@
     },
     {
       "name": "painter_help_eraser",
-      "value": "橡皮把像素涂黑（LED 不亮）；选橡皮时可以一键清空"
+      "value": "橡皮擦掉画上去的颜色，恢复成原图（空白画布是黑色）；选橡皮时可以一键还原或清空"
+    },
+    {
+      "name": "painter_restore",
+      "value": "还原"
+    },
+    {
+      "name": "painter_restore_q",
+      "value": "还原成原图？"
+    },
+    {
+      "name": "painter_restore_msg",
+      "value": "这次画上去的都会去掉，恢复成修改前的样子。还原后可以用撤销找回。"
     }
   ]
 }

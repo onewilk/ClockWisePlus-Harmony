@@ -778,7 +778,19 @@
     },
     {
       "name": "painter_help_eraser",
-      "value": "The eraser paints pixels black (LEDs off); with the eraser selected you can clear everything"
+      "value": "The eraser removes what you drew and brings back the original picture (black on a blank canvas); with the eraser selected you can restore or clear everything"
+    },
+    {
+      "name": "painter_restore",
+      "value": "Restore"
+    },
+    {
+      "name": "painter_restore_q",
+      "value": "Restore the original?"
+    },
+    {
+      "name": "painter_restore_msg",
+      "value": "Everything drawn here is removed and the picture goes back to how it was before editing. You can undo it afterwards."
     }
   ]
 }

@@ -37,6 +37,8 @@ export class FaceFileParam {
   faceId: string = '';
   /** 打开编辑器后直接进手绘 */
   paint: boolean = false;
+  /** 手绘用：原图（.cwf），橡皮擦回它、「还原」恢复成它；空白画布为空 */
+  base: string = '';
 
   constructor(ip: string, file: string, faceId: string = '', paint: boolean = false) {
     this.ip = ip;

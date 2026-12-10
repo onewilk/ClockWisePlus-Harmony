@@ -247,5 +247,16 @@ two.set(0, 0, 0xffff);
 two.reduceColors(16);
 eq(two.colorCount(), 2, 'reduce keeps few colors');
 
+// 橡皮擦回原图
+const orig = PixelCanvas.filled(0x1234);
+orig.set(5, 5, 0x4321);
+const work = orig.copy();
+work.line(0, 5, 10, 5, 0xffff);
+work.restoreDot(5, 5, orig);
+eq([work.get(5, 5), work.get(4, 5)], [0x4321, 0xffff], 'restore dot');
+work.restoreLine(0, 5, 10, 5, orig);
+eq(work.equals(orig), true, 'restore line back to original');
+eq([PixelCanvas.filled(0).isAll(0), orig.isAll(0x1234)], [true, false], 'isAll');
+
 console.log(fail === 0 ? 'ALL PASS' : `${fail} FAILED`);
 if (fail > 0) { throw new Error(`${fail} FAILED`); }

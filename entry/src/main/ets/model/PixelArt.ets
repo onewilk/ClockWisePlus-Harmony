@@ -74,8 +74,45 @@ export class PixelCanvas {
     }
   }
 
+  /** 以 (x, y) 为中心、size×size 的方块恢复成 src 里同位置的像素（橡皮擦回原图） */
+  restoreDot(x: number, y: number, src: PixelCanvas, size: number = 1): void {
+    const s: number = Math.max(1, Math.floor(size));
+    const x0: number = x - Math.floor((s - 1) / 2);
+    const y0: number = y - Math.floor((s - 1) / 2);
+    for (let dy = 0; dy < s; dy++) {
+      for (let dx = 0; dx < s; dx++) {
+        if (PixelCanvas.inside(x0 + dx, y0 + dy)) {
+          this.set(x0 + dx, y0 + dy, src.get(x0 + dx, y0 + dy));
+        }
+      }
+    }
+  }
+
+  /** 沿直线恢复成 src 的像素 */
+  restoreLine(x0: number, y0: number, x1: number, y1: number, src: PixelCanvas, size: number = 1): void {
+    PixelCanvas.walkLine(x0, y0, x1, y1, (x: number, y: number) => {
+      this.restoreDot(x, y, src, size);
+    });
+  }
+
   /** Bresenham 直线，两端都包含 */
   line(x0: number, y0: number, x1: number, y1: number, color: number, size: number = 1): void {
+    PixelCanvas.walkLine(x0, y0, x1, y1, (x: number, y: number) => {
+      this.dot(x, y, color, size);
+    });
+  }
+
+  /** 是否整幅只有一种颜色 c */
+  isAll(c: number): boolean {
+    for (let i = 0; i < COUNT; i++) {
+      if (this.px[i] !== c) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static walkLine(x0: number, y0: number, x1: number, y1: number, fn: (x: number, y: number) => void): void {
     let x: number = Math.round(x0);
     let y: number = Math.round(y0);
     const tx: number = Math.round(x1);
@@ -86,7 +123,7 @@ export class PixelCanvas {
     const sy: number = y < ty ? 1 : -1;
     let err: number = dx + dy;
     for (let guard = 0; guard < 4 * SIDE * SIDE; guard++) {
-      this.dot(x, y, color, size);
+      fn(x, y);
       if (x === tx && y === ty) {
         break;
       }

@@ -30,7 +30,7 @@ const MODE_PENDING: number = 1;
 const MODE_DRAW: number = 2;
 const MODE_PINCH: number = 3;
 const MODE_PICK: number = 4;
-/** 橡皮：涂成黑色（LED 不亮） */
+/** 空白画布的底色：黑色（LED 不亮） */
 const ERASE_COLOR: number = 0x0000;
 /** 色条里「图中颜色」最多列多少个 */
 const USED_SHOWN: number = 16;
@@ -92,6 +92,8 @@ struct PixelPainterPage {
   @State canUndo: boolean = false;
   @State canRedo: boolean = false;
   @State colorCount: number = 1;
+  /** 原图是不是空白（全黑）：是就叫「清空」，否则叫「还原」 */
+  @State blankOriginal: boolean = true;
   /** 画面里用到、调色板里没有的颜色（照片里来的、自定义的），列在色条最前面 */
   @State usedColors: number[] = [];
   /** 画面里用到的全部颜色：色块右下角标小圆点，长按可以整色替换 */
@@ -107,6 +109,8 @@ struct PixelPainterPage {
   @State flash: string = '';
 
   private canvas: PixelCanvas = PixelCanvas.filled(0);
+  /** 原图：橡皮擦回它，「还原」恢复成它；空白开始时是全黑 */
+  private original: PixelCanvas = PixelCanvas.filled(ERASE_COLOR);
   private design: FaceDesign = new FaceDesign();
   private history: PixelHistory = new PixelHistory();
   private painter: CwfPainter = new CwfPainter();
@@ -155,7 +159,18 @@ struct PixelPainterPage {
       } catch (e) {
         this.canvas = PixelCanvas.filled(0);
       }
+      if (p.base !== undefined && p.base.length > 0) {
+        try {
+          const bg = decodeFace(CwfFiles.read(p.base)).design.background;
+          if (bg !== null) {
+            this.original = PixelCanvas.fromBackground(bg);
+          }
+        } catch (e) {
+          this.original = PixelCanvas.filled(ERASE_COLOR);
+        }
+      }
     }
+    this.blankOriginal = this.original.isAll(ERASE_COLOR);
     this.refreshColors();
   }
 
@@ -304,9 +319,6 @@ struct PixelPainterPage {
 
   // ---- 作画 ----
 
-  private paintColor(): number {
-    return this.tool === TOOL_ERASER ? ERASE_COLOR : this.color;
-  }
 
   /** 对 (x, y) 和镜像位置都执行一次 */
   private both(fn: (mx: (x: number) => number) => void): void {
@@ -381,8 +393,12 @@ struct PixelPainterPage {
       });
     } else if (this.tool === TOOL_SHAPE) {
       this.drawShape(x, y, x, y);
+    } else if (this.tool === TOOL_ERASER) {
+      this.both((m: (v: number) => number) => {
+        this.canvas.restoreDot(m(x), y, this.original, this.brush);
+      });
     } else {
-      const c: number = this.paintColor();
+      const c: number = this.color;
       this.both((m: (v: number) => number) => {
         this.canvas.dot(m(x), y, c, this.brush);
       });
@@ -419,11 +435,16 @@ struct PixelPainterPage {
       this.canvas = this.base.copy();
       this.drawShape(this.startGX, this.startGY, g[0], g[1]);
     } else if (this.tool === TOOL_PEN || this.tool === TOOL_ERASER) {
-      const c: number = this.paintColor();
+      const c: number = this.color;
       const x0: number = this.lastGX;
       const y0: number = this.lastGY;
+      const erase: boolean = this.tool === TOOL_ERASER;
       this.both((m: (v: number) => number) => {
-        this.canvas.line(m(x0), y0, m(g[0]), g[1], c, this.brush);
+        if (erase) {
+          this.canvas.restoreLine(m(x0), y0, m(g[0]), g[1], this.original, this.brush);
+        } else {
+          this.canvas.line(m(x0), y0, m(g[0]), g[1], c, this.brush);
+        }
       });
     }
     this.lastGX = g[0];
@@ -808,11 +829,11 @@ struct PixelPainterPage {
     })
   }
 
-  /** 橡皮工具旁的「清空」：确认后整幅变黑 */
+  /** 橡皮工具旁的「清空 / 还原」：确认后整幅恢复成原图（空白画布就是全黑） */
   private confirmClear(): void {
     this.getUIContext().showAlertDialog({
-      title: tr('painter_clear_q'),
-      message: tr('painter_clear_msg'),
+      title: this.blankOriginal ? tr('painter_clear_q') : tr('painter_restore_q'),
+      message: this.blankOriginal ? tr('painter_clear_msg') : tr('painter_restore_msg'),
       autoCancel: true,
       primaryButton: {
         value: tr('common_cancel'),
@@ -820,11 +841,12 @@ struct PixelPainterPage {
         }
       },
       secondaryButton: {
-        value: tr('painter_clear'),
+        value: this.blankOriginal ? tr('painter_clear') : tr('painter_restore'),
         fontColor: T.red,
         action: () => {
+          const src: PixelCanvas = this.original;
           this.wholeChange((cv: PixelCanvas) => {
-            cv.px.fill(ERASE_COLOR);
+            cv.px.set(src.px);
           });
         }
       }
@@ -864,7 +886,7 @@ struct PixelPainterPage {
       }
       Blank()
       if (this.tool === TOOL_ERASER) {
-        Text(tr('painter_clear'))
+        Text(this.blankOriginal ? tr('painter_clear') : tr('painter_restore'))
           .fontSize(12)
           .fontColor(T.red)
           .height(32)
@@ -926,7 +948,7 @@ struct PixelPainterPage {
           .width(40)
           .height(40)
           .borderRadius(10)
-          .backgroundColor(c565ToCss(this.tool === TOOL_ERASER ? ERASE_COLOR : this.color))
+          .backgroundColor(c565ToCss(this.color))
           .border({ width: 2, color: T.accent })
         SymbolGlyph($r('sys.symbol.paintpalette'))
           .fontSize(12)
