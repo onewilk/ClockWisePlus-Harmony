@@ -12,7 +12,7 @@
   - `getFaceOptions` lists the background formats and style options, and works out where the time will sit for a given style so the agent can plan the picture.
   - `exportMyFace` exports a face from My Faces as a .cwf file with a preview image.
 
-## 1.1.0 — Unreleased
+## 1.1.0 — 2026-12-10
 
 ### New
 
