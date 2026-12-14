@@ -256,63 +256,9 @@ export class PixelCanvas {
     for (let i = 0; i < COUNT; i++) {
       counts.set(this.px[i], (counts.get(this.px[i]) ?? 0) + 1);
     }
-    if (counts.size <= target || target < 1) {
+    const map: Map<number, number> | null = reducePalette(counts, target);
+    if (map === null) {
       return;
-    }
-    const all: ColorBin[] = [];
-    counts.forEach((n: number, c: number) => {
-      all.push(new ColorBin(c, n));
-    });
-    let boxes: ColorBin[][] = [all];
-    while (boxes.length < target) {
-      // 挑「颜色跨度 × 像素数」最大、还能再分的一组，沿跨度最大的通道从加权中位处切开
-      let best: number = -1;
-      let bestScore: number = -1;
-      for (let i = 0; i < boxes.length; i++) {
-        if (boxes[i].length < 2) {
-          continue;
-        }
-        const score: number = binSpan(boxes[i]).span * binWeight(boxes[i]);
-        if (score > bestScore) {
-          bestScore = score;
-          best = i;
-        }
-      }
-      if (best < 0) {
-        break;
-      }
-      const box: ColorBin[] = boxes[best];
-      const ch: number = binSpan(box).channel;
-      box.sort((a: ColorBin, b: ColorBin) => a.channel(ch) - b.channel(ch));
-      const half: number = binWeight(box) / 2;
-      let acc: number = 0;
-      let cut: number = 1;
-      for (let i = 0; i < box.length - 1; i++) {
-        acc += box[i].count;
-        if (acc >= half) {
-          cut = i + 1;
-          break;
-        }
-      }
-      boxes.splice(best, 1, box.slice(0, cut), box.slice(cut));
-      boxes = boxes.filter((b: ColorBin[]) => b.length > 0);
-    }
-    const map: Map<number, number> = new Map<number, number>();
-    for (let i = 0; i < boxes.length; i++) {
-      let r: number = 0;
-      let g: number = 0;
-      let b: number = 0;
-      const w: number = binWeight(boxes[i]);
-      for (let k = 0; k < boxes[i].length; k++) {
-        const e: ColorBin = boxes[i][k];
-        r += e.r * e.count;
-        g += e.g * e.count;
-        b += e.b * e.count;
-      }
-      const c: number = ((Math.round(r / w) >> 3) << 11) | ((Math.round(g / w) >> 2) << 5) | (Math.round(b / w) >> 3);
-      for (let k = 0; k < boxes[i].length; k++) {
-        map.set(boxes[i][k].color, c);
-      }
     }
     for (let i = 0; i < COUNT; i++) {
       this.px[i] = map.get(this.px[i]) ?? this.px[i];
@@ -364,6 +310,73 @@ export class PixelCanvas {
     }
     return out;
   }
+}
+
+/**
+ * 按像素数加权的中位切分：把 counts（RGB565 颜色 → 像素数）里的颜色合并成最多 target 种，
+ * 每组换成组内的加权平均色。返回「原颜色 → 新颜色」；颜色本来就不多于 target 时返回 null（不用改）。
+ * 手绘的「颜色精简」和时钟动画（多帧共用一套颜色，播放时不闪）都用它。
+ */
+export function reducePalette(counts: Map<number, number>, target: number): Map<number, number> | null {
+  if (counts.size <= target || target < 1) {
+    return null;
+  }
+  const all: ColorBin[] = [];
+  counts.forEach((n: number, c: number) => {
+    all.push(new ColorBin(c, n));
+  });
+  let boxes: ColorBin[][] = [all];
+  while (boxes.length < target) {
+    // 挑「颜色跨度 × 像素数」最大、还能再分的一组，沿跨度最大的通道从加权中位处切开
+    let best: number = -1;
+    let bestScore: number = -1;
+    for (let i = 0; i < boxes.length; i++) {
+      if (boxes[i].length < 2) {
+        continue;
+      }
+      const score: number = binSpan(boxes[i]).span * binWeight(boxes[i]);
+      if (score > bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    }
+    if (best < 0) {
+      break;
+    }
+    const box: ColorBin[] = boxes[best];
+    const ch: number = binSpan(box).channel;
+    box.sort((a: ColorBin, b: ColorBin) => a.channel(ch) - b.channel(ch));
+    const half: number = binWeight(box) / 2;
+    let acc: number = 0;
+    let cut: number = 1;
+    for (let i = 0; i < box.length - 1; i++) {
+      acc += box[i].count;
+      if (acc >= half) {
+        cut = i + 1;
+        break;
+      }
+    }
+    boxes.splice(best, 1, box.slice(0, cut), box.slice(cut));
+    boxes = boxes.filter((b: ColorBin[]) => b.length > 0);
+  }
+  const map: Map<number, number> = new Map<number, number>();
+  for (let i = 0; i < boxes.length; i++) {
+    let r: number = 0;
+    let g: number = 0;
+    let b: number = 0;
+    const w: number = binWeight(boxes[i]);
+    for (let k = 0; k < boxes[i].length; k++) {
+      const e: ColorBin = boxes[i][k];
+      r += e.r * e.count;
+      g += e.g * e.count;
+      b += e.b * e.count;
+    }
+    const c: number = ((Math.round(r / w) >> 3) << 11) | ((Math.round(g / w) >> 2) << 5) | (Math.round(b / w) >> 3);
+    for (let k = 0; k < boxes[i].length; k++) {
+      map.set(boxes[i][k].color, c);
+    }
+  }
+  return map;
 }
 
 /** 减少颜色用：一种颜色和它的像素数 */

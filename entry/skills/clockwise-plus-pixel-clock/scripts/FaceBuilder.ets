@@ -173,8 +173,13 @@ export class FaceBuilder {
 
   /** 预览图：渲染第一帧并按最近邻放大成 PNG（默认 4 倍，256×256） */
   static async previewPng(d: FaceDesign, scale: number = 4): Promise<Uint8Array> {
+    return FaceBuilder.framePng(renderFace(d, 0, 0).frame, scale);
+  }
+
+  /** 一帧 64×64 RGB565 按最近邻放大成 PNG（临时显示的预览图用） */
+  static async framePng(frame: Uint16Array, scale: number = 4): Promise<Uint8Array> {
     const small = new Uint8ClampedArray(SIDE * SIDE * 4);
-    frameToRgba(renderFace(d, 0, 0).frame, small);
+    frameToRgba(frame, small);
     const n: number = SIDE * scale;
     const buf = new ArrayBuffer(n * n * 4);
     const out = new Uint8Array(buf);

@@ -6,7 +6,13 @@ import {
   describeStyle, fontIdOf, effectIdOf, brightnessFromPercent, percentFromBrightness, parsePixelArt, parseFillBackground, timeArea
 } from './model/SkillArgs';
 import { PixelCanvas, PixelHistory } from './model/PixelArt';
-import { FaceDesign, LAYOUT_TWO_ROWS, BACKING_LARGE, BACKING_OFF, encodeFace, decodeFace, rgbTo565, layoutTime } from './model/CustomFace';
+import {
+  FaceDesign, FaceBackground, LAYOUT_TWO_ROWS, BACKING_LARGE, BACKING_OFF, BACKING_SMALL, encodeFace, decodeFace, rgbTo565, layoutTime,
+  backgroundFrame, renderTimeOver
+} from './model/CustomFace';
+import {
+  FRAME_BYTES, clockHeader, packFrame, frameHash, rgbaTo565, reduceFrames, normalizeDelay, findLoop, playOrder, Timeline
+} from './model/DisplayFrame';
 
 let fail = 0;
 function eq(a: any, b: any, msg: string) {
@@ -258,5 +264,91 @@ work.restoreLine(0, 5, 10, 5, orig);
 eq(work.equals(orig), true, 'restore line back to original');
 eq([PixelCanvas.filled(0).isAll(0), orig.isAll(0x1234)], [true, false], 'isAll');
 
+
+// ---- 外部显示（固件 v4.5） ----
+// X-Display-Clock：x,y,font,layout,backing,color,backingColor；文档示例 32,54,1,0,3,65535,0
+const hd = new FaceDesign();
+hd.x = 32; hd.y = 54; hd.fontId = 1; hd.layoutId = 0; hd.backingStyle = BACKING_SMALL; hd.inkDefault = true;
+hd.backingAuto = false; hd.backingInk = 0;
+const hv = clockHeader(hd).split(',').map((v: string) => Number(v));
+eq(hv.length, 7, 'clock header 7 fields');
+eq([hv[0], hv[2], hv[3], hv[4], hv[5], hv[6]], [32, 1, 0, 3, 65535, 0], 'clock header fields');
+eq(hv[1] <= 63 && hv[1] >= 40, true, 'clock header y clamped near bottom');
+const far = new FaceDesign();
+far.x = 200; far.y = -50;
+const fv = clockHeader(far).split(',').map((v: string) => Number(v));
+eq(fv[0] < 64 && fv[1] >= 0, true, 'clock header clamps position');
+// 打包：小端 uint16，8192 字节
+const px = new Uint16Array(4096);
+px[0] = 0xF800; px[1] = 0x07E0; px[4095] = 0x001F;
+const buf = new Uint8Array(packFrame(px));
+eq(buf.length, FRAME_BYTES, 'pack length 8192');
+eq([buf[0], buf[1], buf[2], buf[3], buf[8190], buf[8191]], [0x00, 0xF8, 0xE0, 0x07, 0x1F, 0x00], 'pack little endian');
+eq(frameHash(px) === frameHash(px.slice()), true, 'hash stable');
+const px2 = px.slice(); px2[100] = 1;
+eq(frameHash(px) !== frameHash(px2), true, 'hash changes');
+eq(Array.from(rgbaTo565(new Uint8Array([255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255]))),
+  [0xF800, 0x07E0, 0x001F, 0xFFFF], 'rgba to 565');
+// 背景转帧、叠时间
+const fb = new FaceBackground();
+fb.palette[0] = 0x1234; fb.palette[1] = 0x4321; fb.pixels[10] = 1;
+const bgf = backgroundFrame(fb);
+eq([bgf[0], bgf[10]], [0x1234, 0x4321], 'background frame');
+eq(backgroundFrame(null)[0], 0x1923, 'empty background color');
+const td = new FaceDesign();
+td.backingStyle = BACKING_OFF; td.inkDefault = false; td.ink = 0xF800;
+const over = renderTimeOver(new Uint16Array(4096), td, '12:34');
+let lit = 0;
+for (let i = 0; i < 4096; i++) { if (over[i] === 0xF800) { lit++; } }
+eq(lit > 20, true, 'time drawn over frame');
+// 多帧共用颜色：精简后所有帧的颜色总数不超过目标，且同一种颜色在各帧映射一致
+const fr: Uint16Array[] = [];
+for (let f = 0; f < 4; f++) {
+  const a = new Uint16Array(4096);
+  for (let i = 0; i < 4096; i++) { a[i] = rgbTo565(((i + f * 7) % 64) * 4 << 16 | (Math.floor(i / 64) * 4) << 8 | 0x30); }
+  fr.push(a);
+}
+const shared = fr[0][500];
+const sameIn1 = fr[1].indexOf(shared);
+reduceFrames(fr, 16);
+const allColors = new Set<number>();
+for (const f of fr) { for (let i = 0; i < 4096; i++) { allColors.add(f[i]); } }
+eq(allColors.size <= 16 && allColors.size >= 8, true, 'reduce frames shared palette');
+eq(sameIn1 >= 0 ? fr[0][500] === fr[1][sameIn1] : true, true, 'same color maps the same in every frame');
+// GIF 帧间隔
+eq([normalizeDelay(0), normalizeDelay(10), normalizeDelay(40), normalizeDelay(NaN)], [100, 100, 40, 100], 'normalize delay');
+// 自动找循环点：宽条每帧右移 2 像素（相邻帧大部分重叠，和真实画面一样），第 13 帧和第 3 帧一样
+function barFrame(x0: number, width: number, period: number): Uint16Array {
+  const a = new Uint16Array(4096);
+  for (let i = 0; i < 4096; i++) {
+    const x = i % 64;
+    const inBar = period > 0 ? (x < period && ((x - x0) % period + period) % period < width) : (x >= x0 && x < x0 + width);
+    a[i] = inBar ? 0xFFFF : 0;
+  }
+  return a;
+}
+const loopFrames: Uint16Array[] = [];
+for (let f = 0; f < 16; f++) {
+  loopFrames.push(barFrame((f === 13 ? 3 : f) * 2, 16, 0));
+}
+const lp = findLoop(loopFrames, 5);
+eq(lp !== null ? [lp.start, lp.end] : null, [3, 12], 'find loop start/end');
+eq(lp !== null && lp.seam === 0 && lp.smooth(), true, 'find loop seam');
+eq(findLoop(loopFrames.slice(0, 3), 5), null, 'find loop too short');
+// 整段本来就循环：宽条在 48 像素宽的环上每帧挪 4 像素，12 帧一圈，第 11 帧的下一步就是第 0 帧
+const cyc: Uint16Array[] = [];
+for (let f = 0; f < 12; f++) {
+  cyc.push(barFrame(f * 4, 16, 48));
+}
+const whole = findLoop(cyc, 5);
+eq(whole !== null ? [whole.start, whole.end] : null, [0, 11], 'whole clip already loops');
+// 播放顺序、时间轴
+eq(playOrder(2, 5, false), [2, 3, 4, 5], 'play order');
+eq(playOrder(2, 5, true), [2, 3, 4, 5, 4, 3], 'play order pingpong');
+eq(playOrder(0, 1, true), [0, 1], 'pingpong of two frames');
+const tl = new Timeline([100, 50, 200]);
+eq([tl.at(0), tl.at(99), tl.at(100), tl.at(149), tl.at(150), tl.at(349), tl.at(350), tl.at(-1)], [0, 0, 1, 1, 2, 2, 0, 2], 'timeline at');
+eq([tl.startOf(0), tl.startOf(1), tl.startOf(2)], [0, 100, 150], 'timeline start');
+eq(new Timeline([]).at(123), 0, 'empty timeline');
 console.log(fail === 0 ? 'ALL PASS' : `${fail} FAILED`);
 if (fail > 0) { throw new Error(`${fail} FAILED`); }

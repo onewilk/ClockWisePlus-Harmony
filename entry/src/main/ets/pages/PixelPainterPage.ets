@@ -7,6 +7,8 @@ import { FaceDesign, SIDE, decodeFace, encodeFace, layoutTime, rgbTo565, c565ToR
 import { MAX_COLORS, PAINT_COLORS, PixelCanvas, PixelHistory } from '../model/PixelArt';
 import { FaceFileParam } from '../model/Route';
 import { tr } from '../common/I18n';
+import { LiveRow } from '../components/LiveRow';
+import { LiveDisplay, LIVE_ERROR, LIVE_OFF, LIVE_ON } from '../service/LiveDisplay';
 
 /** 画好后把 .cwf 的路径放在这里，回到编辑器时取走 */
 export const PAINTED_FACE_KEY: string = 'paintedFace';
@@ -142,6 +144,12 @@ struct PixelPainterPage {
   private pinchMidY: number = 0;
   private pinchStart: number = 0;
   private pinchMoved: boolean = false;
+  private ip: string = '';
+  /** 在时钟上实时预览（固件 v4.5 外部显示）：每画一笔，时钟跟着变；不叠时间，和画布一致 */
+  @State liveOn: boolean = false;
+  @State liveState: number = LIVE_OFF;
+  @State liveInfo: string = '';
+  private live: LiveDisplay = new LiveDisplay('');
 
   private toast(msg: string): void {
     Ui.toast(this.getUIContext(), msg, 2000);
@@ -149,6 +157,15 @@ struct PixelPainterPage {
 
   aboutToAppear(): void {
     const p = Ui.params(this.getUIContext()) as FaceFileParam;
+    this.ip = p !== undefined && p.ip !== undefined ? p.ip : '';
+    this.live = new LiveDisplay(this.ip);
+    this.live.onChange = (state: number, info: string) => {
+      this.liveState = state;
+      this.liveInfo = info;
+      if (state === LIVE_ERROR) {
+        this.liveOn = false;
+      }
+    };
     if (p !== undefined && p.file !== undefined && p.file.length > 0) {
       try {
         const decoded = decodeFace(CwfFiles.read(p.file));
@@ -174,7 +191,22 @@ struct PixelPainterPage {
     this.refreshColors();
   }
 
+  onPageShow(): void {
+    if (this.liveOn) {
+      this.live.start().then((ok: boolean) => {
+        if (ok) {
+          this.live.push(this.canvas.px, '');
+        }
+      });
+    }
+  }
+
+  onPageHide(): void {
+    this.live.stop();
+  }
+
   aboutToDisappear(): void {
+    this.live.stop();
     this.clearPressTimer();
     if (this.flashTimer >= 0) {
       clearTimeout(this.flashTimer);
@@ -250,6 +282,21 @@ struct PixelPainterPage {
       return;
     }
     this.painter.paintRegion(this.ctx, this.canvas.px, this.viewX, this.viewY, this.viewSize(), this.grid);
+    // 缩放、平移时画面没变，LiveDisplay 会跳过
+    if (this.liveOn) {
+      this.live.push(this.canvas.px, '');
+    }
+  }
+
+  private async setLive(on: boolean): Promise<void> {
+    this.liveOn = on;
+    if (!on) {
+      await this.live.stop();
+      return;
+    }
+    if (await this.live.start()) {
+      this.live.push(this.canvas.px, '');
+    }
   }
 
   /** 画布尽量大：按物理像素取 64 的整数倍，每格大小一致 */
@@ -676,7 +723,9 @@ struct PixelPainterPage {
           .fontWeight(FontWeight.Medium)
           .fontColor(T.text)
           .maxLines(1)
-        if (this.dirty) {
+        if (this.liveOn && this.liveState === LIVE_ON) {
+          Text(tr('live_on_short')).fontSize(11).fontColor(T.green)
+        } else if (this.dirty) {
           Text(tr('editor_unsaved')).fontSize(11).fontColor(T.accent)
         }
       }
@@ -1084,6 +1133,16 @@ struct PixelPainterPage {
   @Builder
   moreSheetBody() {
     Column({ space: 8 }) {
+      LiveRow({
+        on: this.liveOn,
+        state: this.liveState,
+        info: this.liveInfo,
+        block: LiveDisplay.reason(this.ip, LiveDisplay.knownVersion(this.ip)),
+        onToggle: (v: boolean) => {
+          this.setLive(v);
+        }
+      })
+      Divider().color(T.line)
       this.sheetToggle(tr('painter_grid'), KEY_GRID)
       Divider().color(T.line)
       Text(tr('painter_reduce')).fontSize(15).fontColor(T.text).width('100%').margin({ top: 4 })

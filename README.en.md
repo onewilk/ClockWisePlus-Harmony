@@ -57,10 +57,12 @@ These screenshots were taken on emulators connected to a simulated clock on the 
   - `.cwf` face files: open them from Files with "Open with", or share them from a chat app to Pixel Clock; send a face to friends through the system share sheet. The files also work with the face maker on the clock's own web page.
   - Drawing: a one-screen pixel art editor with pen, eraser, fill, shapes and color picker; long-press to pick a color, pinch to zoom, tap with two fingers to undo; replace a color everywhere, simplify colors (merge similar ones) and mirror drawing; photo backgrounds and saved faces can be touched up pixel by pixel too, with the eraser bringing back the original.
   - Reading the face back from the clock (firmware v4.42 or later): face 28 in clock settings and on the custom face page shows the face actually saved on the clock, and "Read from clock" opens it in the preview sheet so you can keep, edit or share it. It is read fresh each time the page opens, never cached on the device.
+  - Live preview on clock and Try on Clock (firmware v4.5 or later): in the editor and the painter, every stroke shows on the clock right away; in the My Faces and import panels, see a face on the clock before applying it. Neither writes to flash or replaces the face on the clock, and leaving the page or closing the panel restores it.
+- **Clock Animation** (firmware v4.5 or later): play GIFs, animated WebP, videos and moving photos on the clock in a loop, with framing (Fill / Fit, drag, zoom), color simplification shared across all frames, automatic loop points, back-and-forth playback, speed and a time overlay. Frames are pushed by time and skipped when needed (about 7–11 fps in testing). The app has to stay open with the phone and clock on the same Wi-Fi, and leaving the page restores the face; the current frame can be saved as a custom face.
 - **Works without a clock**: face previews still show, and switching options are greyed out with the reason. Custom faces (My Faces, creating, importing, sharing) don't need a clock.
 - **Tablets and PCs**: when the content area is 840vp or wider (tablets in landscape, PC windows), the home screen, clock settings, custom face, editor and about pages switch to two columns, and back to one when the window gets narrower. On PCs, clickable items highlight when the mouse hovers over them.
 - **Clock web page as a fallback**: "Web" on a clock card on the home screen opens the clock's own settings page inside the app, so new firmware features are still reachable before the app supports them.
-- **Celia Skill** (`entry/skills/clockwise-plus-pixel-clock`): control the clock by talking or typing to Celia (Xiaoyi). It covers everything in the app except Wi-Fi setup: finding and adding clocks, every setting, switching faces and the rotation list, reading and restyling the custom face, managing My Faces, and restarting. From 1.2.0 it can also turn a background from the agent or an AI model (pixel text, an image, a solid color or a gradient) plus font, color and position options into a face and put it on the clock straight away. Restarting, clearing Wi-Fi and deleting only happen after the user confirms. The Skill has to be imported on the Xiaoyi open platform before use, needs Pixel Clock 1.1.0 or later on the phone, and its text is Chinese only.
+- **Celia Skill** (`entry/skills/clockwise-plus-pixel-clock`): control the clock by talking or typing to Celia (Xiaoyi). It covers everything in the app except Wi-Fi setup: finding and adding clocks, every setting, switching faces and the rotation list, reading and restyling the custom face, managing My Faces, and restarting. From 1.2.0 it can also turn a background from the agent or an AI model (pixel text, an image, a solid color or a gradient) plus font, color and position options into a face and put it on the clock straight away, and from 1.3.0 it can show a picture on the clock for about 2 minutes (firmware v4.5 or later). Restarting, clearing Wi-Fi and deleting only happen after the user confirms. The Skill has to be imported on the Xiaoyi open platform before use, needs Pixel Clock 1.1.0 or later on the phone, and its text is Chinese only.
 - **English and Chinese**: Simplified Chinese when the system language is Chinese, English for any other language. There is no language switch inside the app; if you change the system language while the app is open, the app follows.
 - **Clocks online worldwide**: "Help & about" links to a map of running clocks around the world (provided by the firmware author).
 
@@ -88,22 +90,27 @@ python3 tools/make_icon.py                                # regenerates the laye
 entry/src/main/ets/
 ├── entryability/
 │   ├── EntryAbility.ets       # startup; receives .cwf files opened or shared from other apps
-│   └── SkillDebug.ets         # debug builds only: call the Skill without Celia (see technical note 13)
+│   ├── SkillDebug.ets         # debug builds only: call the Skill without Celia (see technical note 13)
+│   └── DisplayProbe.ets       # debug builds only: measure external display frame rate (__fps)
 ├── common/
 │   ├── I18n.ets               # UI text: tr('key', args...), reads the English and Chinese strings in resources
 │   ├── Ui.ets                 # toasts / navigation / in-app web pages, all through UIContext
 │   ├── CwfFiles.ets           # .cwf reading and writing, system share
 │   ├── CwfPainter.ets         # 64×64 frame drawing, photo decoding and cropping, thumbnails
-│   └── SlotFace.ets           # reads back the face saved in slot 28 and makes its thumbnail
+│   ├── SlotFace.ets           # reads back the face saved in slot 28 and makes its thumbnail
+│   ├── AnimationSource.ets    # Clock Animation media: GIF / video / moving photo decoded into intermediate frames
+│   └── AnimationProcessor.ets # scales intermediate frames to 64×64 with the chosen framing
 ├── components/
 │   ├── UI.ets                 # dark theme cards, segmented controls, sliders, title bar, tags and so on
 │   ├── FaceCover.ets          # face covers, face content notice
-│   └── ColorRow.ets           # color picker (default / presets / custom RGB)
+│   ├── ColorRow.ets           # color picker (default / presets / custom RGB)
+│   └── LiveRow.ets            # the "Live preview on clock" switch
 ├── model/
 │   ├── ClockConfig.ets        # config fields, response header parsing, checks before writing, UTC offset / POSIX, RGB565
 │   ├── Faces.ets              # metadata for the 28 faces
 │   ├── CustomFace.ets         # .cwf encoding and decoding, photo quantization, time layout and effect rendering (ported from the clock's face maker)
 │   ├── PixelArt.ets           # pixel art: pen, line, rectangle, ellipse, fill, undo, conversion to a 256-color background
+│   ├── DisplayFrame.ets       # external display: time overlay header, frame packing, shared-palette reduction, loop finding, timeline (unit tested)
 │   └── Route.ets              # page parameters
 ├── service/
 │   ├── ClockHttp.ets          # HTTP wrapper that keeps response headers
@@ -113,6 +120,9 @@ entry/src/main/ets/
 │   ├── NetBinding.ets         # setAppNet bind / restore
 │   ├── CustomFaceService.ets  # /custom-clockface/slot upload, read back, restore default
 │   ├── FaceLibrary.ets        # My Faces: .cwf files saved on the device
+│   ├── DisplayService.ets     # /display/frame, /display/heartbeat: external display
+│   ├── LiveDisplay.ets        # live preview and Try on Clock: latest frame only, heartbeats, restore on exit
+│   ├── AnimationPlayer.ets    # Clock Animation playback: push by time, skip frames, pause, measure fps
 │   └── DeviceStore.ets        # saved clocks
 └── pages/
     ├── Index.ets              # home: My Clocks / Nearby clocks / manual IP
@@ -121,6 +131,7 @@ entry/src/main/ets/
     ├── CustomFacePage.ets     # custom face: My Faces, import .cwf, restore default
     ├── CustomFaceEditorPage.ets # face editor
     ├── PixelPainterPage.ets   # drawing a background (64×64 pixel art)
+    ├── ClockAnimationPage.ets # Clock Animation
     ├── DeviceWebPage.ets      # in-app web page (the clock's own page and all external links)
     └── AboutPage.ets          # help, FAQ, privacy, links
 entry/src/main/resources/
@@ -153,6 +164,7 @@ entry/skills/clockwise-plus-pixel-clock/
 11. **ClockWise Plus firmware only**: the upstream ClockWise firmware has a different API (version header `CW_FW_VERSION`, `/set` takes one URL parameter per request, no face switching), so it isn't supported for now.
 12. **Skill and app versions**: the Skill's scripts are installed with the app, so the SKILL.md on the Xiaoyi platform can be newer than the app on a user's phone. Existing methods may only gain parameters at the end, never change meaning; new abilities state the lowest app version in SKILL.md (`compatibility` and the domain notes). The script's `SKILL_VERSION` and the `skillProfiles` version in `module.json5` follow the app version. Every result carries `appVersion`, and when an older app can't run a new method, the agent follows the SOP and asks the user to update.
 13. **Debugging the Skill on a device**: the Xiaoyi platform has no local way to trigger a Skill. Debug builds can call a Skill method directly; the parameters are a JSON array of strings matching arg1, arg2…, and the result is logged under the hilog tag `ClockSkill`: `hdc shell "aa start -b wilk.cp.next -a EntryAbility --ps skillFn setBrightness --ps skillArgs '[\"30\",\"\"]'"`, then `hdc shell hilog -x -T ClockSkill`. Release builds ignore it.
+14. **External display** (firmware v4.5): the body of `PUT /display/frame` is 64×64 RGB565, little-endian, row by row, 8192 bytes, with an optional `X-Display-Clock: x,y,font,layout,backing,color,backingColor` header (values as in .cwf; omit it for no time overlay). Each frame or `POST /display/heartbeat` renews a 120-second timeout; on expiry the clock restores its face and heartbeats return 409; `DELETE /display/frame` restores it right away. Frames live only in RAM, and night screen-off or big clock take precedence. Measured with a phone and a real clock: about 90–150 ms per frame, 7–11 fps, the time overlay costs almost nothing, and two parallel connections are unreliable; the clock's Wi-Fi power saving keeps ping around 100 ms. The heartbeat is an empty POST: passing an empty string as the body makes the network library report a parameter error, so pass undefined. Debug builds can rerun the measurement with `aa start … --ps skillFn __fps`. HarmonyOS has no continuous-task type that fits pushing frames to a clock, so animations only play while the app is in the foreground and the Skill shows a single frame. For Clock Animation media: frames taken from phone videos and moving photos are HDR (10-bit), and `drawImage` draws nothing with them (the log says "The width and height exceed the limit size"), so call `toSdr()` and then `convertPixelFormat(RGBA_8888)` first. The system calls `MediaAssetDataHandler.onDataPrepared` for moving photos without binding `this`, so don't use `this` in that callback. URIs from the system photo picker carry temporary authorization, so `getAssets` and `requestMovingPhoto` need no gallery permission.
 
 ## Credits and notices
 

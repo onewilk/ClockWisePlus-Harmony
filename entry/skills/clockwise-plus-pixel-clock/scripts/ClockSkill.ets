@@ -11,7 +11,11 @@ import { DeviceStore, SavedDevice } from '../../../src/main/ets/service/DeviceSt
 import { DiscoveredDevice, DiscoveryService } from '../../../src/main/ets/service/DiscoveryService';
 import { FaceLibrary, LibraryFace } from '../../../src/main/ets/service/FaceLibrary';
 import { ClockConfig, SetField } from '../../../src/main/ets/model/ClockConfig';
-import { DecodedFace, FaceBackground, FaceDesign, decodeFace, encodeFace, layoutTime } from '../../../src/main/ets/model/CustomFace';
+import {
+  DecodedFace, FaceBackground, FaceDesign, backgroundFrame, decodeFace, encodeFace, layoutTime, renderTimeOver
+} from '../../../src/main/ets/model/CustomFace';
+import { clockHeader, packFrame } from '../../../src/main/ets/model/DisplayFrame';
+import { DISPLAY_MIN_VERSION, DisplayResult, DisplayService } from '../../../src/main/ets/service/DisplayService';
 import { PixelCanvas } from '../../../src/main/ets/model/PixelArt';
 import { FaceBuilder } from './FaceBuilder';
 import { CUSTOM_FACE_ID, FACES, FaceInfo, faceTitle } from '../../../src/main/ets/model/Faces';
@@ -26,7 +30,7 @@ import {
  * Skill 脚本随 App 安装，平台上的 SKILL.md 可能比手机上的 App 新：已有方法的参数只能往后加、不能改含义，
  * 每次返回都带 appVersion，Agent 据此判断手机上的 App 是否太旧。
  */
-const SKILL_VERSION: string = '1.2.0';
+const SKILL_VERSION: string = '1.3.0';
 /** 1.0.x 的 App 就有的能力（参数和含义保持不变） */
 const ABILITIES_1_0: string[] = ['listClocks', 'getClockStatus', 'setBrightness', 'setNightPolicy', 'listFaces', 'switchFace',
   'setAutoChange'];
@@ -36,6 +40,10 @@ const ABILITIES_1_1: string[] = ['getAppInfo', 'findClocks', 'addClock', 'rename
   'readCustomFace', 'styleCustomFace', 'resetCustomFace', 'renameMyFace', 'deleteMyFace', 'restartClock', 'eraseClockWifi'];
 /** 1.2.0 新增的能力：用 Agent 或 AI 给的背景生成自定义表盘 */
 const ABILITIES_1_2: string[] = ['getFaceOptions', 'createCustomFace', 'exportMyFace'];
+/** 1.3.0 新增的能力：在时钟上临时显示（固件 v4.5 外部显示，约 2 分钟后自动恢复原表盘） */
+const ABILITIES_1_3: string[] = ['showOnClock', 'stopShowOnClock'];
+/** 临时显示多久后时钟自动恢复原表盘（固件规定，Skill 不能续期） */
+const SHOW_SECONDS: number = 120;
 /** body 返回的 data 里用这个键带要授权给 Agent 读取的文件 URI，run() 取出来放进 ExecuteResult.uris */
 const URIS_KEY: string = '__uris';
 const DEFAULT_FACE_NAME: string = 'AI 表盘';
@@ -74,6 +82,19 @@ const MAX_CLOCK_NAME: number = 20;
 /** 恢复默认前自动收进「我的表盘」时用的名字 */
 const BACKUP_NAME: string = '恢复默认前的表盘';
 const CLOCK_FACE_NAME: string = '时钟里的表盘';
+
+/** 解析好的背景：canvas 是像素文本、图片、纯色、渐变画出来的；fromFace 表示沿用了我的表盘或时钟里的表盘（带时间样式） */
+class BuiltFace {
+  design: FaceDesign;
+  canvas: PixelCanvas | null;
+  fromFace: boolean;
+
+  constructor(design: FaceDesign, canvas: PixelCanvas | null, fromFace: boolean) {
+    this.design = design;
+    this.canvas = canvas;
+    this.fromFace = fromFace;
+  }
+}
 
 /** 找到的时钟和它当前的配置 */
 class Target {
@@ -158,9 +179,10 @@ export default class ClockSkill {
       const data: Record<string, Object> = {
         'appVersion': appVersion(),
         'skillVersion': SKILL_VERSION,
-        'abilities': ABILITIES_1_0.concat(ABILITIES_1_1, ABILITIES_1_2),
+        'abilities': ABILITIES_1_0.concat(ABILITIES_1_1, ABILITIES_1_2, ABILITIES_1_3),
         'customFaceFirmware': `v${CUSTOM_FACE_MIN_VERSION} 起`,
-        'readFaceFirmware': `v${SLOT_READ_MIN_VERSION} 起`
+        'readFaceFirmware': `v${SLOT_READ_MIN_VERSION} 起`,
+        'showOnClockFirmware': `v${DISPLAY_MIN_VERSION} 起`
       };
       return data;
     });
@@ -339,7 +361,8 @@ export default class ClockSkill {
         'reversePhase': c.reversePhase === 1,
         'pageLanguage': c.language === 1 ? 'English' : '中文',
         'customFaceSupported': firmwareAtLeast(c.version, CUSTOM_FACE_MIN_VERSION),
-        'customFaceReadable': firmwareAtLeast(c.version, SLOT_READ_MIN_VERSION)
+        'customFaceReadable': firmwareAtLeast(c.version, SLOT_READ_MIN_VERSION),
+        'showOnClockSupported': firmwareAtLeast(c.version, DISPLAY_MIN_VERSION)
       };
       return data;
     });
@@ -974,36 +997,10 @@ export default class ClockSkill {
       FaceLibrary.init(ctx);
       const target: Target = await this.target(ctx, arg(argv, 3));
       this.requireCustomFace(target);
-      // 背景：先看是不是像素文本、图片、纯色、渐变；再看是不是沿用我的表盘或时钟里的
-      let d = new FaceDesign();
-      let canvas: PixelCanvas | null = null;
-      try {
-        canvas = await FaceBuilder.background(bgSpec);
-      } catch (e) {
-        throw invalid('bad background', (e as Error).message);
-      }
-      if (canvas === null) {
-        const q: string = norm(bgSpec);
-        let base: DecodedFace | null = null;
-        if (['clock', '时钟', '时钟里的', '当前'].indexOf(q) >= 0) {
-          base = await this.readSlot(target);
-          if (base === null) {
-            throw new Failure('ERR_NOT_FOUND', 'slot empty', '时钟里还没有保存自定义表盘，换一个背景吧。');
-          }
-        } else {
-          const name: string = bgSpec.startsWith('myface:') ? bgSpec.substring(7) : bgSpec;
-          const mine: LibraryFace = this.requireMine(name);
-          base = decodeFace(FaceLibrary.read(mine.id));
-        }
-        if (!base.hasAppearance) {
-          // 旧格式只有背景可用，样式从默认开始
-          const bg: FaceBackground | null = base.design.background;
-          d.background = bg;
-        } else {
-          d = base.design;
-        }
-      } else {
-        d.background = canvas.toBackground();
+      const built: BuiltFace = await this.buildFace(bgSpec, target);
+      const d: FaceDesign = built.design;
+      if (built.canvas !== null) {
+        d.background = built.canvas.toBackground();
       }
       let done: string[] = [];
       if (style.length > 0) {
@@ -1039,6 +1036,109 @@ export default class ClockSkill {
           .filter((n: string): boolean => n.length > 0).join('；')
       };
       data[URIS_KEY] = [previewUri, fileUri];
+      return data;
+    });
+  }
+
+  // ======== 临时显示（固件 v4.5 外部显示） ========
+
+  /**
+   * 在时钟上临时显示一张画面，约 2 分钟后时钟自动恢复原表盘；不保存、不替换时钟里的表盘：
+   * arg1 画面（写法同 createCustomFace 的背景），arg2 时间样式（key=value;…；写 时间=不显示 则不叠时间），arg3 时钟。
+   * 画面是像素文本、图片、纯色、渐变时默认不叠时间（arg2 给了样式才叠）；沿用我的表盘或时钟里的表盘时默认带它的时间样式。
+   * 返回时钟上实际显示的预览图（授权给 Agent 读取）。
+   */
+  public async showOnClock(info: scriptManager.ArkTSScriptInfo, ...argv: string[]): Promise<void> {
+    await this.run(info, 'showOnClock', async (ctx: common.Context): Promise<Record<string, Object>> => {
+      const bgSpec: string = arg(argv, 0);
+      let style: string = arg(argv, 1);
+      if (bgSpec.length === 0) {
+        throw invalid('empty image', '还没有要显示的画面：可以给像素文本、图片、纯色或渐变，也可以是我的表盘的名字，写法用 getFaceOptions 查看。');
+      }
+      FaceLibrary.init(ctx);
+      const target: Target = await this.target(ctx, arg(argv, 2));
+      this.requireDisplay(target);
+      const built: BuiltFace = await this.buildFace(bgSpec, target);
+      const d: FaceDesign = built.design;
+      // 时间=显示/不显示 单独处理，其余交给 applyStyle
+      let showTime: boolean = built.fromFace;
+      const rest: string[] = [];
+      const items: string[] = style.split(/[;；\n]/);
+      for (let i = 0; i < items.length; i++) {
+        const item: string = items[i].trim();
+        if (item.length === 0) {
+          continue;
+        }
+        const eq: number = item.search(/[=:：]/);
+        const key: string = eq > 0 ? norm(item.substring(0, eq)) : '';
+        if (['time', '时间', '显示时间', '叠加时间'].indexOf(key) >= 0) {
+          const raw: string = norm(item.substring(eq + 1));
+          const v: number = ['显示', 'show', '要', '叠加'].indexOf(raw) >= 0 ? 1 :
+            (['不显示', 'hide', '隐藏', '不要', '不叠加'].indexOf(raw) >= 0 ? 0 : parseOnOff(raw));
+          if (v < 0) {
+            throw invalid(`bad time ${item}`, '时间要写成 时间=显示 或 时间=不显示。');
+          }
+          showTime = v === 1;
+        } else {
+          rest.push(item);
+          showTime = true;
+        }
+      }
+      style = rest.join(';');
+      let done: string[] = [];
+      if (style.length > 0) {
+        try {
+          done = applyStyle(d, style);
+        } catch (e) {
+          throw invalid(`bad style ${style}`, (e as Error).message);
+        }
+      }
+      const frame: Uint16Array = built.canvas !== null ? built.canvas.px.slice() : backgroundFrame(d.background);
+      const header: string = showTime ? clockHeader(d) : '';
+      const r: DisplayResult = await DisplayService.putFrame(target.dev.ip, packFrame(frame), header);
+      if (!r.ok()) {
+        throw new Failure('ERR_CLOCK_REJECTED', `display ${r.code} ${r.error}`,
+          r.code === 0 ? `连不上「${clockTitle(target.dev)}」，请确认手机和时钟连的是同一个 WiFi。` : `时钟没有显示（${r.code}），稍后再试一次。`);
+      }
+      const now = new Date();
+      const shown: Uint16Array = showTime ? renderTimeOver(frame, d, `${two(now.getHours())}:${two(now.getMinutes())}`) : frame;
+      const previewUri: string = FaceBuilder.writeOut(ctx, `显示_${Date.now()}.png`, await FaceBuilder.framePng(shown));
+      const until = new Date(now.getTime() + SHOW_SECONDS * 1000);
+      const notes: string[] = [`约 ${SHOW_SECONDS / 60} 分钟后（${two(until.getHours())}:${two(until.getMinutes())} 左右）时钟自动回到原来的表盘`,
+        '没有保存，也没有替换时钟里的表盘'];
+      if (this.inNight(target.cfg)) {
+        notes.push('时钟现在处于夜间时段，夜间关屏或显示大字时钟时看不到这张画面');
+      }
+      const data: Record<string, Object> = {
+        'clock': clockTitle(target.dev),
+        'seconds': SHOW_SECONDS,
+        'showTime': showTime,
+        'changes': done,
+        'preview': previewUri,
+        'note': notes.join('；')
+      };
+      if (showTime) {
+        data['timeArea'] = timeArea(d);
+      }
+      data[URIS_KEY] = [previewUri];
+      return data;
+    });
+  }
+
+  /** 停止临时显示，时钟马上恢复原表盘：arg1 时钟 */
+  public async stopShowOnClock(info: scriptManager.ArkTSScriptInfo, ...argv: string[]): Promise<void> {
+    await this.run(info, 'stopShowOnClock', async (ctx: common.Context): Promise<Record<string, Object>> => {
+      const target: Target = await this.target(ctx, arg(argv, 0));
+      this.requireDisplay(target);
+      const r: DisplayResult = await DisplayService.stop(target.dev.ip);
+      if (!r.ok()) {
+        throw new Failure('ERR_CLOCK_REJECTED', `display stop ${r.code} ${r.error}`, `时钟没有响应（${r.code}），稍后再试一次。`);
+      }
+      const data: Record<string, Object> = {
+        'clock': clockTitle(target.dev),
+        'currentFace': faceTitle(target.cfg.clockFace),
+        'note': '已恢复原来的表盘'
+      };
       return data;
     });
   }
@@ -1149,6 +1249,62 @@ export default class ClockSkill {
   private async write(t: Target, fields: SetField[]): Promise<ClockConfig> {
     await ClockService.apply(t.dev.ip, fields);
     return ClockService.fetchConfig(t.dev.ip);
+  }
+
+  /**
+   * 解析背景：先看是不是像素文本、图片、纯色、渐变；再看是不是沿用我的表盘（myface:名字 或名字）或时钟里的（clock）。
+   * 沿用已有表盘时，旧格式只取背景，样式从默认开始。
+   */
+  private async buildFace(bgSpec: string, target: Target): Promise<BuiltFace> {
+    let canvas: PixelCanvas | null = null;
+    try {
+      canvas = await FaceBuilder.background(bgSpec);
+    } catch (e) {
+      throw invalid('bad background', (e as Error).message);
+    }
+    if (canvas !== null) {
+      return new BuiltFace(new FaceDesign(), canvas, false);
+    }
+    const q: string = norm(bgSpec);
+    let base: DecodedFace | null = null;
+    if (['clock', '时钟', '时钟里的', '当前'].indexOf(q) >= 0) {
+      base = await this.readSlot(target);
+      if (base === null) {
+        throw new Failure('ERR_NOT_FOUND', 'slot empty', '时钟里还没有保存自定义表盘，换一个背景吧。');
+      }
+    } else {
+      const name: string = bgSpec.startsWith('myface:') ? bgSpec.substring(7) : bgSpec;
+      const mine: LibraryFace = this.requireMine(name);
+      base = decodeFace(FaceLibrary.read(mine.id));
+    }
+    if (!base.hasAppearance) {
+      const d = new FaceDesign();
+      d.background = base.design.background;
+      return new BuiltFace(d, null, true);
+    }
+    return new BuiltFace(base.design, null, true);
+  }
+
+  private requireDisplay(t: Target): void {
+    if (!firmwareAtLeast(t.cfg.version, DISPLAY_MIN_VERSION)) {
+      throw new Failure('ERR_UNSUPPORTED', `firmware ${t.cfg.version}`,
+        `这台时钟的固件是 v${t.cfg.version}，要 v${DISPLAY_MIN_VERSION} 以上才能临时显示画面，时钟会自动更新固件。`);
+    }
+  }
+
+  /** 按手机时间看时钟是否在夜间时段且设置了夜间处理（关屏或大字时钟时外部画面看不到） */
+  private inNight(c: ClockConfig): boolean {
+    if (c.nightMode === 0) {
+      return false;
+    }
+    const now = new Date();
+    const m: number = now.getHours() * 60 + now.getMinutes();
+    const start: number = c.nightStarth * 60 + c.nightStartm;
+    const end: number = c.nightEndh * 60 + c.nightEndm;
+    if (start === end) {
+      return false;
+    }
+    return start < end ? (m >= start && m < end) : (m >= start || m < end);
   }
 
   private requireCustomFace(t: Target): void {

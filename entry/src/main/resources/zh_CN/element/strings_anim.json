@@ -1,0 +1,292 @@
+{
+  "string": [
+    {
+      "name": "anim_title",
+      "value": "时钟动画"
+    },
+    {
+      "name": "anim_entry_desc",
+      "value": "在时钟上播放 GIF、视频和动态照片（App 开着时播放）"
+    },
+    {
+      "name": "anim_empty",
+      "value": "选一个 GIF、视频或动态照片"
+    },
+    {
+      "name": "anim_pick_album",
+      "value": "从相册选择"
+    },
+    {
+      "name": "anim_pick_file",
+      "value": "从文件选择"
+    },
+    {
+      "name": "anim_sources_hint",
+      "value": "支持 GIF、动态 WebP、视频和动态照片，普通照片也能显示。画面会缩到 64×64，主体简单、对比强的效果最好。"
+    },
+    {
+      "name": "anim_drag_hint",
+      "value": "在预览上拖动可以移动画面，双指缩放。预览和时钟上显示的一样。"
+    },
+    {
+      "name": "anim_loading",
+      "value": "正在读取…"
+    },
+    {
+      "name": "anim_loading_moving",
+      "value": "正在取出动态照片里的视频…"
+    },
+    {
+      "name": "anim_extracting",
+      "value": "正在抽帧 %s/%s"
+    },
+    {
+      "name": "anim_load_failed",
+      "value": "读取失败，换一个文件试试"
+    },
+    {
+      "name": "anim_moving_failed",
+      "value": "读不到这张动态照片里的视频，先按照片显示"
+    },
+    {
+      "name": "anim_info_gif",
+      "value": "动图 · %s 帧 · %s 秒"
+    },
+    {
+      "name": "anim_info_video",
+      "value": "视频片段 · %s 帧 · %s 秒"
+    },
+    {
+      "name": "anim_info_moving",
+      "value": "动态照片 · %s 帧 · %s 秒"
+    },
+    {
+      "name": "anim_info_still",
+      "value": "照片 · %s"
+    },
+    {
+      "name": "anim_play_title",
+      "value": "在时钟上播放"
+    },
+    {
+      "name": "anim_play",
+      "value": "在时钟上播放"
+    },
+    {
+      "name": "anim_pause",
+      "value": "暂停"
+    },
+    {
+      "name": "anim_resume",
+      "value": "继续播放"
+    },
+    {
+      "name": "anim_stop",
+      "value": "停止"
+    },
+    {
+      "name": "anim_playing",
+      "value": "正在播放…"
+    },
+    {
+      "name": "anim_playing_fps",
+      "value": "正在播放 · 每秒 %s 帧"
+    },
+    {
+      "name": "anim_paused",
+      "value": "已暂停，时钟停在当前画面"
+    },
+    {
+      "name": "anim_play_hint",
+      "value": "时钟每秒能播 6～10 帧，来不及时会跳帧，动作快慢不变。"
+    },
+    {
+      "name": "anim_play_note",
+      "value": "动画存不进时钟：播放时请保持本页打开，手机和时钟连同一个 WiFi；离开本页就停止，时钟恢复原来的表盘。时钟夜间关屏或显示大字时看不到。"
+    },
+    {
+      "name": "anim_clip_title",
+      "value": "截取片段"
+    },
+    {
+      "name": "anim_clip_total",
+      "value": "全长 %s 秒"
+    },
+    {
+      "name": "anim_clip_start",
+      "value": "起点（秒）"
+    },
+    {
+      "name": "anim_clip_length",
+      "value": "长度（秒）"
+    },
+    {
+      "name": "anim_clip_hint",
+      "value": "每次最多截取 10 秒，松手后重新抽帧。"
+    },
+    {
+      "name": "anim_framing",
+      "value": "取景"
+    },
+    {
+      "name": "anim_fill",
+      "value": "铺满裁切"
+    },
+    {
+      "name": "anim_fit",
+      "value": "完整显示"
+    },
+    {
+      "name": "anim_colors",
+      "value": "颜色"
+    },
+    {
+      "name": "anim_colors_original",
+      "value": "原色"
+    },
+    {
+      "name": "anim_colors_n",
+      "value": "%s 色"
+    },
+    {
+      "name": "anim_colors_hint",
+      "value": "颜色少一些，在时钟上更清楚；所有帧共用一套颜色，播放时不会闪。"
+    },
+    {
+      "name": "anim_loop",
+      "value": "循环"
+    },
+    {
+      "name": "anim_loop_repeat",
+      "value": "从头循环"
+    },
+    {
+      "name": "anim_loop_pingpong",
+      "value": "来回播放"
+    },
+    {
+      "name": "anim_loop_auto",
+      "value": "自动找循环点"
+    },
+    {
+      "name": "anim_loop_all",
+      "value": "用全部帧"
+    },
+    {
+      "name": "anim_loop_range",
+      "value": "播放第 %s–%s 帧（共 %s 帧），一圈 %s 秒"
+    },
+    {
+      "name": "anim_loop_smooth",
+      "value": "找到了首尾接近的一段，循环时基本看不出跳动。"
+    },
+    {
+      "name": "anim_loop_rough",
+      "value": "首尾差别还是有点大，可以试试「来回播放」。"
+    },
+    {
+      "name": "anim_loop_whole",
+      "value": "整段本来就首尾相接，按全部帧循环。"
+    },
+    {
+      "name": "anim_loop_too_short",
+      "value": "太短了，找不到合适的循环段。"
+    },
+    {
+      "name": "anim_speed",
+      "value": "速度"
+    },
+    {
+      "name": "anim_time_on",
+      "value": "叠加时间"
+    },
+    {
+      "name": "anim_time_desc",
+      "value": "时间由时钟按当前时间画，每分钟更新"
+    },
+    {
+      "name": "anim_time_pos",
+      "value": "位置"
+    },
+    {
+      "name": "anim_pos_top",
+      "value": "上"
+    },
+    {
+      "name": "anim_pos_middle",
+      "value": "中"
+    },
+    {
+      "name": "anim_pos_bottom",
+      "value": "下"
+    },
+    {
+      "name": "anim_save_title",
+      "value": "存成表盘"
+    },
+    {
+      "name": "anim_save_desc",
+      "value": "时钟里只能保存静态表盘。可以把预览里现在这一帧做成自定义表盘，在编辑器里调整后保存。"
+    },
+    {
+      "name": "anim_save_frame",
+      "value": "用当前画面做表盘"
+    },
+    {
+      "name": "live_preview",
+      "value": "在时钟上实时预览"
+    },
+    {
+      "name": "live_off_desc",
+      "value": "改动会马上显示在时钟上；不保存，也不替换时钟里的表盘"
+    },
+    {
+      "name": "live_on_desc",
+      "value": "时钟正显示这里的画面，离开本页或关掉开关就恢复原来的表盘"
+    },
+    {
+      "name": "live_on_short",
+      "value": "时钟实时预览中"
+    },
+    {
+      "name": "live_connecting",
+      "value": "正在连接时钟…"
+    },
+    {
+      "name": "live_no_clock",
+      "value": "还没有连接时钟"
+    },
+    {
+      "name": "live_offline",
+      "value": "连不上时钟，确认手机和时钟连的是同一个 WiFi"
+    },
+    {
+      "name": "live_need_fw",
+      "value": "时钟固件 v%s 还不支持，需要 v%s 或更新版本（时钟会自动更新）"
+    },
+    {
+      "name": "live_rejected",
+      "value": "时钟没有显示（%s），稍后再试"
+    },
+    {
+      "name": "look_button",
+      "value": "在时钟上看看"
+    },
+    {
+      "name": "look_stop",
+      "value": "停止，恢复原来的表盘"
+    },
+    {
+      "name": "look_hint",
+      "value": "先放到时钟上看看效果，不保存、不替换时钟里的表盘，关掉弹窗就恢复。不显示附加动画。"
+    },
+    {
+      "name": "look_on",
+      "value": "时钟正显示这个表盘（不含附加动画），关掉弹窗或点停止就恢复原来的表盘"
+    },
+    {
+      "name": "look_block",
+      "value": "在时钟上看看：%s"
+    }
+  ]
+}

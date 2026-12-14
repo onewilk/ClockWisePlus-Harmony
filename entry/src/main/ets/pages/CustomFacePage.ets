@@ -11,7 +11,9 @@ import { CustomFaceService, SlotResult, CUSTOM_FACE_MIN_VERSION, firmwareAtLeast
 import { SlotFace } from '../common/SlotFace';
 import { ClockConfig, SetField } from '../model/ClockConfig';
 import { CUSTOM_FACE_ID, faceTitle } from '../model/Faces';
-import { DecodedFace, decodeFace, renderFace } from '../model/CustomFace';
+import { DecodedFace, decodeFace, renderFace, backgroundFrame } from '../model/CustomFace';
+import { clockHeader } from '../model/DisplayFrame';
+import { LiveDisplay, LIVE_CHECKING, LIVE_ERROR, LIVE_OFF, LIVE_ON } from '../service/LiveDisplay';
 import { FaceFileParam } from '../model/Route';
 import { tr } from '../common/I18n';
 
@@ -64,11 +66,16 @@ struct CustomFacePage {
   /** 弹窗里的表盘是从时钟读回来的 */
   @State sheetFromClock: boolean = false;
   @State readingSlot: boolean = false;
-  /** 时钟里保存的表盘换了以后自增，让缩略图刷新 */
-  @State slotRev: number = 0;
   /** 顶部卡片里关于时钟所存表盘的一行说明 */
   @State slotLine: string = '';
+  /** 时钟里保存的表盘的缩略图。必须是状态变量：放在普通字段里，表盘换了界面也不会重画 */
+  @State slotMap: image.PixelMap | undefined = undefined;
+  /** slotMap 所属的 SlotFace，换图时用来释放 */
   private slot: SlotFace | null = null;
+  /** 弹窗里的「在时钟上看看」（固件 v4.5 外部显示）：不写闪存，关掉弹窗就恢复原表盘 */
+  @State lookState: number = LIVE_OFF;
+  @State lookInfo: string = '';
+  private look: LiveDisplay = new LiveDisplay('');
   private thumbs: Map<string, image.PixelMap> = new Map<string, image.PixelMap>();
   private imported: DecodedFace | null = null;
   private shownOnce: boolean = false;
@@ -93,6 +100,11 @@ struct CustomFacePage {
       }
     }
     this.reloadLibrary();
+    this.look = new LiveDisplay(this.ip);
+    this.look.onChange = (state: number, info: string) => {
+      this.lookState = state;
+      this.lookInfo = info;
+    };
     this.load();
   }
 
@@ -125,9 +137,11 @@ struct CustomFacePage {
   }
 
   aboutToDisappear(): void {
+    this.look.stop();
     this.stopLoop();
     this.painter.release();
     this.releaseThumbs();
+    this.slotMap = undefined;
     if (this.slot !== null) {
       this.slot.release();
       this.slot = null;
@@ -283,6 +297,7 @@ struct CustomFacePage {
       const cfg: ClockConfig = await ClockService.fetchConfig(this.ip);
       this.current = cfg.clockFace;
       this.version = cfg.version;
+      LiveDisplay.remember(this.ip, cfg.version);
       this.error = '';
     } catch (e) {
       if (!silent) {
@@ -296,13 +311,17 @@ struct CustomFacePage {
 
   // ---- 时钟里保存的表盘 ----
 
+  /** 换缩略图：界面先换成新图，旧图过一会儿再释放，免得界面还没重画就用到已释放的图 */
   private setSlot(s: SlotFace | null): void {
-    if (this.slot !== null && this.slot !== s) {
-      this.slot.release();
-    }
+    const old: SlotFace | null = this.slot;
     this.slot = s;
+    this.slotMap = s !== null && s.pixelMap !== null ? s.pixelMap : undefined;
     this.slotLine = this.slotText();
-    this.slotRev++;
+    if (old !== null && old !== s) {
+      setTimeout(() => {
+        old.release();
+      }, 1000);
+    }
   }
 
   /** 进页面、从编辑器回来时现读一次；连不上时保留原来的缩略图 */
@@ -359,8 +378,8 @@ struct CustomFacePage {
 
   @Builder
   slotCover(size: number) {
-    if (this.slotRev >= 0 && this.slot !== null && this.slot.pixelMap !== null) {
-      Image(this.slot.pixelMap as image.PixelMap)
+    if (this.slotMap !== undefined) {
+      Image(this.slotMap as image.PixelMap)
         .width(size)
         .aspectRatio(1)
         .objectFit(ImageFit.Fill)
@@ -440,8 +459,9 @@ struct CustomFacePage {
     }
   }
 
-  /** 弹窗关闭后清掉导入的内容 */
+  /** 弹窗关闭后清掉导入的内容；在时钟上看着的恢复原表盘 */
   private cancelImport(): void {
+    this.look.stop();
     this.renaming = false;
     this.imported = null;
     this.importNote = '';
@@ -459,6 +479,8 @@ struct CustomFacePage {
     const face: DecodedFace = this.imported;
     this.applying = true;
     this.status = tr('face_saving_to_clock');
+    // 先退出「在时钟上看看」，应用后时钟才会显示这个表盘
+    await this.look.stop();
     // 导入的文件原样上传，不重新编码
     const r: SlotResult = await CustomFaceService.apply(this.ip, face.raw);
     this.applying = false;
@@ -709,6 +731,47 @@ struct CustomFacePage {
     }
   }
 
+  // ---- 在时钟上看看 ----
+
+  private lookBlock(): string {
+    if (this.ip.length > 0 && this.error.length > 0) {
+      return tr('face_sheet_offline');
+    }
+    return LiveDisplay.reason(this.ip, this.version);
+  }
+
+  private looking(): boolean {
+    return this.lookState === LIVE_CHECKING || this.lookState === LIVE_ON;
+  }
+
+  /** 把弹窗里的表盘（背景 + 时间样式）推到时钟上看看；再点一次停止 */
+  private async toggleLook(): Promise<void> {
+    if (this.looking()) {
+      await this.look.stop();
+      return;
+    }
+    if (this.imported === null || this.lookBlock().length > 0) {
+      return;
+    }
+    const d = this.imported.design;
+    this.look.push(backgroundFrame(d.background), clockHeader(d));
+    await this.look.start();
+  }
+
+  private lookText(): string {
+    const block: string = this.lookBlock();
+    if (block.length > 0) {
+      return tr('look_block', block);
+    }
+    if (this.lookState === LIVE_ERROR) {
+      return this.lookInfo;
+    }
+    if (this.looking()) {
+      return tr('look_on');
+    }
+    return tr('look_hint');
+  }
+
   /** 不能应用到时钟时的原因，能应用时为空 */
   private writeHint(): string {
     if (this.ip.length === 0) {
@@ -811,6 +874,23 @@ struct CustomFacePage {
           this.applyImport();
         }
       })
+      Column({ space: 6 }) {
+        GhostButton({
+          text: this.looking() ? tr('look_stop') : tr('look_button'),
+          color: this.looking() ? T.accent : T.text,
+          onTap: () => {
+            this.toggleLook();
+          }
+        })
+          .width('100%')
+          .opacity(this.lookBlock().length > 0 ? 0.45 : 1)
+        Text(this.lookText())
+          .fontSize(11)
+          .fontColor(this.looking() ? T.green : T.dim)
+          .lineHeight(16)
+          .width('100%')
+      }
+      .width('100%')
       Row({ space: 10 }) {
         if (this.sheetFaceId.length === 0) {
           GhostButton({ text: tr('common_save'), onTap: () => {

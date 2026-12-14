@@ -177,6 +177,8 @@ export struct SliderRow {
   @Prop min: number = 0;
   @Prop max: number = 255;
   step: number = 1;
+  /** 数值显示几位小数（默认取整） */
+  digits: number = 0;
   onSlide: (v: number) => void = () => {
   };
   /** 松手或点击滑轨时调用（用来在拖动结束后才写入时钟） */
@@ -188,7 +190,7 @@ export struct SliderRow {
       Row() {
         Text(this.label).fontSize(14).fontColor(T.text)
         Blank()
-        Text(`${Math.round(this.value)}`)
+        Text(this.digits > 0 ? this.value.toFixed(this.digits) : `${Math.round(this.value)}`)
           .fontSize(14)
           .fontColor(T.accent)
           .fontFamily('HarmonyOS Sans Mono')

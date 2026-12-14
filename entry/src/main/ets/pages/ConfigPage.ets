@@ -11,6 +11,8 @@ import { ConfigDiff } from '../service/ConfigDiff';
 import { DeviceStore, SavedDevice } from '../service/DeviceStore';
 import { CUSTOM_FACE_ID, FACES, FaceInfo, findFace, faceTitle } from '../model/Faces';
 import { SlotFace } from '../common/SlotFace';
+import { LiveDisplay } from '../service/LiveDisplay';
+import { DISPLAY_MIN_VERSION } from '../service/DisplayService';
 import { IpParam, FaceFileParam, TAB_CONFIG, TAB_FACES, TAB_MAINTAIN } from '../model/Route';
 import { tr } from '../common/I18n';
 
@@ -69,9 +71,16 @@ struct ConfigPage {
   @State wide: boolean = false;
   /** 28 号表盘的缩略图换了以后自增 */
   @State slotRev: number = 0;
-  /** 时钟 28 号槽位里保存的表盘，没有或读不到时为 null，显示自带预览图 */
+  /**
+   * 时钟 28 号槽位里保存的表盘的缩略图，没有或读不到时为 undefined，显示自带预览图。
+   * 必须是状态变量：放在普通字段里，换了表盘界面也不会重画。
+   */
+  @State slotMap: image.PixelMap | undefined = undefined;
+  /** slotMap 所属的 SlotFace，换图时用来释放 */
   private slot: SlotFace | null = null;
   private slotReading: boolean = false;
+  /** 正在读槽位时又要求刷新，读完再读一次，免得显示的是刷新前读到的 */
+  private slotAgain: boolean = false;
   private tabsCtl: TabsController = new TabsController();
   private shownOnce: boolean = false;
   private flushTimer: number = -1;
@@ -157,6 +166,7 @@ struct ConfigPage {
   /** 读回 28 号槽位的表盘做缩略图；连不上时保留原来的 */
   private async refreshSlot(version: string): Promise<void> {
     if (this.slotReading) {
+      this.slotAgain = true;
       return;
     }
     this.slotReading = true;
@@ -166,32 +176,61 @@ struct ConfigPage {
         s.release();
         return;
       }
-      if (this.slot !== null) {
-        this.slot.release();
-      }
-      this.slot = s.pixelMap !== null ? s : null;
-      if (this.slot === null) {
-        s.release();
-      }
-      this.slotRev++;
+      this.setSlot(s.pixelMap !== null ? s : null);
     } finally {
       this.slotReading = false;
+      if (this.slotAgain) {
+        this.slotAgain = false;
+        this.refreshSlot(this.orig.version);
+      }
     }
   }
 
-  /** 表盘封面；28 号有时钟里保存的表盘时显示它 */
+  /** 换缩略图：界面先换成新图，旧图过一会儿再释放，免得界面还没重画就用到已释放的图 */
+  private setSlot(s: SlotFace | null): void {
+    const old: SlotFace | null = this.slot;
+    this.slot = s;
+    this.slotMap = s !== null && s.pixelMap !== null ? s.pixelMap : undefined;
+    this.slotRev++;
+    if (old !== null && old !== s) {
+      setTimeout(() => {
+        old.release();
+      }, 1000);
+    }
+  }
+
+  /** 时钟里保存的 28 号表盘缩略图；直接读状态变量 slotMap，换了图会重画 */
+  @Builder
+  slotImage(size: number, fill: boolean) {
+    Image(this.slotMap as image.PixelMap)
+      .width(fill ? '100%' : size)
+      .aspectRatio(1)
+      .objectFit(ImageFit.Fill)
+      .interpolation(ImageInterpolation.None)
+      .borderRadius(12)
+      .backgroundColor('#000000')
+  }
+
+  /** 表盘列表里的封面；28 号有时钟里保存的表盘时显示它。id 按值传入，只能用在编号不变的地方 */
   @Builder
   faceImage(id: number, size: number, fill: boolean) {
-    if (id === CUSTOM_FACE_ID && this.slotRev >= 0 && this.slot !== null && this.slot.pixelMap !== null) {
-      Image(this.slot.pixelMap as image.PixelMap)
-        .width(fill ? '100%' : size)
-        .aspectRatio(1)
-        .objectFit(ImageFit.Fill)
-        .interpolation(ImageInterpolation.None)
-        .borderRadius(12)
-        .backgroundColor('#000000')
+    if (id === CUSTOM_FACE_ID && this.slotMap !== undefined) {
+      this.slotImage(size, fill)
     } else {
       FaceCover({ faceId: id, coverSize: size, fill: fill })
+    }
+  }
+
+  /**
+   * 「当前表盘」卡片的封面：在这里直接读 orig.clockFace。
+   * 不能写成 faceImage(this.orig.clockFace, …)：@Builder 按值传参，切换表盘后编号变了，封面还停在旧表盘。
+   */
+  @Builder
+  currentFaceImage() {
+    if (this.orig.clockFace === CUSTOM_FACE_ID && this.slotMap !== undefined) {
+      this.slotImage(80, false)
+    } else {
+      FaceCover({ faceId: this.orig.clockFace, coverSize: 80 })
     }
   }
 
@@ -209,6 +248,7 @@ struct ConfigPage {
     if (this.hintTimer >= 0) {
       clearTimeout(this.hintTimer);
     }
+    this.slotMap = undefined;
     if (this.slot !== null) {
       this.slot.release();
       this.slot = null;
@@ -278,6 +318,7 @@ struct ConfigPage {
   }
 
   private async rememberVersion(c: ClockConfig): Promise<void> {
+    LiveDisplay.remember(this.ip, c.version);
     try {
       const ctx = Ui.abilityContext(this.getUIContext());
       const list: SavedDevice[] = await DeviceStore.list(ctx);
@@ -1070,7 +1111,7 @@ struct ConfigPage {
   currentFaceCard() {
     Card({ title: tr('cfg_current_face'), subtitle: tr('cfg_tap_to_switch') }) {
       Row({ space: 14 }) {
-        this.faceImage(this.orig.clockFace, 80, false)
+        this.currentFaceImage()
         Column({ space: 5 }) {
           Text(faceTitle(this.orig.clockFace))
             .fontSize(17)
@@ -1105,6 +1146,38 @@ struct ConfigPage {
         Ui.push(this.getUIContext(), 'pages/CustomFacePage', new FaceFileParam(this.ip, ''));
       })
     }
+  }
+
+  /** 时钟动画（固件 v4.5 外部显示）：低版本照常列出，写明原因 */
+  @Builder
+  animationEntry() {
+    Card() {
+      Row({ space: 12 }) {
+        Column({ space: 3 }) {
+          Text(tr('anim_title')).fontSize(15).fontColor(T.text)
+          Text(this.animationBlock().length > 0 ? this.animationBlock() : tr('anim_entry_desc'))
+            .fontSize(11)
+            .fontColor(T.dim)
+            .lineHeight(16)
+        }
+        .alignItems(HorizontalAlign.Start)
+        .layoutWeight(1)
+        Text('›').fontSize(22).fontColor(T.dim)
+      }
+      .width('100%')
+      .hoverEffect(HoverEffect.Highlight)
+      .onClick(() => {
+        Ui.push(this.getUIContext(), 'pages/ClockAnimationPage', new IpParam(this.ip));
+      })
+    }
+  }
+
+  /** 时钟动画用不了的原因（固件太旧）；连不上时不提示，进去再说 */
+  private animationBlock(): string {
+    if (this.offline() || this.orig.version.length === 0 || LiveDisplay.supports(this.orig.version)) {
+      return '';
+    }
+    return tr('live_need_fw', String(this.orig.version), String(DISPLAY_MIN_VERSION));
   }
 
   @Builder
@@ -1440,6 +1513,7 @@ struct ConfigPage {
       this.currentFaceCard()
     }
     this.customFaceEntry()
+    this.animationEntry()
     this.autoChangeCard()
   }
 

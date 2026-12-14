@@ -2,7 +2,27 @@
 
 [简体中文](CHANGELOG.md)
 
-## 1.2.0 — Unreleased
+## 1.3.0 — Unreleased
+
+Requires clock firmware v4.5 (new "external display" API: the phone pushes a 64×64 frame and the clock shows it for 2 minutes without writing to flash). With older firmware these features are still listed, greyed out with the reason.
+
+### Added
+
+- **Clock Animation**: a new entry on the Faces tab plays GIFs, animated WebP, videos and moving photos (still photos too) on the clock in a loop.
+  - Media is decoded into intermediate frames once (videos are sampled at 10 fps, up to 10 seconds per clip with adjustable start and length), then framed (Fill / Fit, drag, pinch) and scaled to 64×64.
+  - Color simplification computes one shared set of colors for all frames, so playback doesn't flicker. You can find a loop point automatically (the whole clip is used when it already loops), play back and forth, and pick 0.5×/1×/2× speed.
+  - Optional time overlay (position, font, color, backing) drawn by the clock itself and updated every minute.
+  - Frames are pushed by time and skipped when needed; about 7–11 fps in testing. The screen stays on while playing, and leaving the page stops playback and restores the clock face.
+  - The current frame can be saved as a custom face (the clock can only store still faces).
+- **Live preview on clock**: a new switch in the face editor and the pixel painter. Every stroke or time drag shows on the clock right away; nothing is saved or replaced, and leaving the page restores the face.
+- **Try on Clock**: in the My Faces and import panels, see a face on the clock before applying it; closing the panel restores the original face.
+- **Xiaoyi Skill temporary display** (requires app 1.3.0): `showOnClock` shows a picture (same formats as face backgrounds, or one of My Faces) on the clock for about 2 minutes, with an optional time overlay; `stopShowOnClock` restores the face right away. SKILL.md spells out the limits and suitable scenarios (preview before creating a face, weather and schedule reminders, messages and greetings, reminders, identifying a clock), and tells the agent to say so honestly when continuous updates or animation are requested.
+
+### Fixed
+
+- The "Current face" card was often stale: after switching faces, applying a face on the custom face page or importing a shared face, it still showed the old face, and the thumbnail didn't update when face 28 was replaced by another custom face. The card at the top of the custom face page is fixed too.
+
+## 1.2.0 — 2026-12-11
 
 ### New
 

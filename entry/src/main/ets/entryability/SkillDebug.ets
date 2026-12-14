@@ -4,12 +4,14 @@ import BuildProfile from 'BuildProfile';
 import { ClockService } from '../service/ClockService';
 import { DeviceStore, SavedDevice } from '../service/DeviceStore';
 import { ClockConfig, SetField } from '../model/ClockConfig';
+import { runDisplayProbe } from './DisplayProbe';
 
 /**
  * 调试包专用：不经过小艺，直接调用 Skill 的方法，在真机上验证；结果由 ClockSkill 写进 hilog（tag ClockSkill）。
  *   hdc shell "aa start -b wilk.cp.next -a EntryAbility --ps skillFn setBrightness --ps skillArgs '[\"30\",\"\"]'"
  * skillArgs 是字符串数组的 JSON，和小艺传的 arg1、arg2… 一一对应。正式包（BuildProfile.DEBUG 为 false）里什么都不做。
  * 另有两个测试用的指令：__get 把默认时钟的原始配置写进日志，__set 按 'key=value' 原样写回（测完恢复用）。
+ * __fps 测外部显示（固件 v4.5）的推帧速度，见 DisplayProbe。
  */
 export async function runSkillDebug(ctx: common.UIAbilityContext, want: Want): Promise<void> {
   if (!BuildProfile.DEBUG || want.parameters === undefined) {
@@ -31,6 +33,10 @@ export async function runSkillDebug(ctx: common.UIAbilityContext, want: Want): P
   }
   if (fn === '__get' || fn === '__set') {
     await rawConfig(ctx, fn, args);
+    return;
+  }
+  if (fn === '__fps') {
+    await runDisplayProbe(ctx, args);
     return;
   }
   const info: scriptManager.ArkTSScriptInfo = { requestCode: `debug-${Date.now()}`, context: ctx };
@@ -65,6 +71,8 @@ export async function runSkillDebug(ctx: common.UIAbilityContext, want: Want): P
     case 'getFaceOptions': await skill.getFaceOptions(info, ...args); break;
     case 'createCustomFace': await skill.createCustomFace(info, ...args); break;
     case 'exportMyFace': await skill.exportMyFace(info, ...args); break;
+    case 'showOnClock': await skill.showOnClock(info, ...args); break;
+    case 'stopShowOnClock': await skill.stopShowOnClock(info, ...args); break;
     case 'restartClock': await skill.restartClock(info, ...args); break;
     case 'eraseClockWifi': await skill.eraseClockWifi(info, ...args); break;
     default:

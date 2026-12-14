@@ -62,10 +62,12 @@
   - 收发 `.cwf` 表盘文件：在文件管理里用「打开方式」或从聊天软件分享给「像素时钟」即可导入；通过系统分享面板把表盘发给朋友。文件和时钟自带网页的表盘编辑器通用。
   - 手绘：单屏像素画编辑器，画笔、橡皮、油漆桶、形状、取色；长按取色、双指缩放、双指轻点撤销；整色替换、颜色精简（合并相近色）、左右对称；照片背景和已保存的表盘也能逐格修改，橡皮擦回原图。
   - 读回时钟里的表盘（固件 v4.42 起）：时钟设置和自定义表盘页里的 28 号显示时钟实际保存的表盘；「从时钟读取」把它打开到预览弹窗，可以收藏、编辑、分享。每次进页面现读，不在本机缓存。
+  - 在时钟上实时预览、在时钟上看看（固件 v4.5 起）：编辑器和手绘页里改一笔时钟就跟着变；「我的表盘」和导入弹窗里应用前先放到时钟上看效果。都不写闪存、不替换时钟里的表盘，离开页面或关掉弹窗就恢复。
+- **时钟动画**（固件 v4.5 起）：把 GIF、动态 WebP、视频、动态照片在时钟上循环播放。取景（铺满 / 完整显示、拖动、缩放）、所有帧共用一套颜色的精简、自动找循环点、来回播放、速度、叠加时间；按时间推帧、来不及就跳帧（实测每秒 7～11 帧）。要 App 开着、手机和时钟在同一个 WiFi，离开页面就恢复原表盘；当前画面可以存成自定义表盘。
 - **没连上时钟也能用**：表盘预览照常能看，切换类选项置灰并写明原因；自定义表盘（我的表盘、制作、导入、分享）不需要连接时钟。
 - **平板和 PC**：内容区宽度到 840vp 以上（平板横屏、PC 窗口）时，首页、时钟设置、自定义表盘、编辑器、关于页自动改成两栏；窗口拖窄后回到单栏；PC 上可点的地方有鼠标悬停高亮。
 - **时钟网页兜底**：首页时钟卡片上的「网页」在 App 里打开时钟自带的设置页，固件新增的功能 App 还没跟上时也能用。
-- **小艺 Skill**（`entry/skills/clockwise-plus-pixel-clock`）：通过小艺用说话或打字操作时钟，覆盖 App 里除配网以外的全部功能：查找和添加时钟、全部设置、切换表盘和轮换范围、读取和修改自定义表盘的样式、管理「我的表盘」、重启；1.2.0 起还能用 Agent 或 AI 生成的背景（像素文本、图片、纯色、渐变）配上字体、颜色、位置等选项，直接做成表盘换到时钟上。重启、清除 WiFi、删除这类操作要用户确认后才执行。需要在小艺开放平台导入后使用，手机上的「像素时钟」要 1.1.0 及以上。
+- **小艺 Skill**（`entry/skills/clockwise-plus-pixel-clock`）：通过小艺用说话或打字操作时钟，覆盖 App 里除配网以外的全部功能：查找和添加时钟、全部设置、切换表盘和轮换范围、读取和修改自定义表盘的样式、管理「我的表盘」、重启；1.2.0 起还能用 Agent 或 AI 生成的背景（像素文本、图片、纯色、渐变）配上字体、颜色、位置等选项，直接做成表盘换到时钟上；1.3.0 起能在时钟上临时显示一张画面约 2 分钟（固件 v4.5 起）。重启、清除 WiFi、删除这类操作要用户确认后才执行。需要在小艺开放平台导入后使用，手机上的「像素时钟」要 1.1.0 及以上。
 - **中英双语**：系统语言是中文时显示简体中文，其他语言一律显示英文；App 里不单独设语言开关，使用中途切换系统语言界面会跟着换。
 - **全球在线设备**：在「使用说明与关于」里查看各地在线时钟的分布图（固件作者提供）。
 
@@ -93,22 +95,27 @@ python3 tools/make_icon.py                                # 重新生成分层�
 entry/src/main/ets/
 ├── entryability/
 │   ├── EntryAbility.ets       # 启动；接收其他应用打开或分享来的 .cwf
-│   └── SkillDebug.ets         # 调试包专用：不经过小艺直接调用 Skill（见技术要点 13）
+│   ├── SkillDebug.ets         # 调试包专用：不经过小艺直接调用 Skill（见技术要点 13）
+│   └── DisplayProbe.ets       # 调试包专用：测外部显示的推帧速度（__fps）
 ├── common/
 │   ├── I18n.ets               # 界面文字：tr('键', 参数...)，读 resources 里的中英字符串
 │   ├── Ui.ets                 # toast / 跳转 / 应用内打开网页，统一走 UIContext
 │   ├── CwfFiles.ets           # .cwf 读写、系统分享
 │   ├── CwfPainter.ets         # 64×64 帧绘制、照片解码与裁剪、缩略图
-│   └── SlotFace.ets           # 读回时钟 28 号保存的表盘并生成缩略图
+│   ├── SlotFace.ets           # 读回时钟 28 号保存的表盘并生成缩略图
+│   ├── AnimationSource.ets    # 时钟动画素材：GIF / 视频 / 动态照片解码成中间帧
+│   └── AnimationProcessor.ets # 中间帧按取景缩到 64×64
 ├── components/
 │   ├── UI.ets                 # 深色主题的卡片、分段选择、滑块、标题栏、标签等
 │   ├── FaceCover.ets          # 表盘封面、表盘内容提示
-│   └── ColorRow.ets           # 颜色选择（默认 / 预设 / 自定义 RGB）
+│   ├── ColorRow.ets           # 颜色选择（默认 / 预设 / 自定义 RGB）
+│   └── LiveRow.ets            # 「在时钟上实时预览」开关
 ├── model/
 │   ├── ClockConfig.ets        # 配置字段、响应头解析、写入前校验、UTC 偏移 / POSIX、RGB565
 │   ├── Faces.ets              # 28 个表盘元数据
 │   ├── CustomFace.ets         # .cwf 编解码、照片量化、时间排版与动画渲染（移植自时钟编辑器）
 │   ├── PixelArt.ets           # 像素画：画笔、直线、矩形、椭圆、油漆桶、撤销，转 256 色背景
+│   ├── DisplayFrame.ets       # 外部显示：时间叠加参数、帧打包、多帧颜色精简、找循环点、时间轴（有单元测试）
 │   └── Route.ets              # 页面参数
 ├── service/
 │   ├── ClockHttp.ets          # 保留响应头的 HTTP 封装
@@ -118,6 +125,9 @@ entry/src/main/ets/
 │   ├── NetBinding.ets         # setAppNet 绑定 / 恢复
 │   ├── CustomFaceService.ets  # /custom-clockface/slot 上传、读回、恢复默认
 │   ├── FaceLibrary.ets        # 「我的表盘」：本机收藏的 .cwf
+│   ├── DisplayService.ets     # /display/frame、/display/heartbeat：外部显示
+│   ├── LiveDisplay.ets        # 实时预览、在时钟上看看：只推最新一帧、心跳续期、退出恢复
+│   ├── AnimationPlayer.ets    # 时钟动画播放：按时间推帧、跳帧、暂停、统计帧率
 │   └── DeviceStore.ets        # 保存过的时钟列表
 └── pages/
     ├── Index.ets              # 首页：我的时钟 / 附近的时钟 / 手动 IP
@@ -126,6 +136,7 @@ entry/src/main/ets/
     ├── CustomFacePage.ets     # 自定义表盘：我的表盘、导入 .cwf、恢复默认
     ├── CustomFaceEditorPage.ets # 表盘编辑器
     ├── PixelPainterPage.ets   # 手绘背景（64×64 像素画）
+    ├── ClockAnimationPage.ets # 时钟动画
     ├── DeviceWebPage.ets      # 应用内网页（时钟自带网页和所有外部链接）
     └── AboutPage.ets          # 使用说明、常见问题、隐私、相关链接
 entry/src/main/resources/
@@ -158,6 +169,7 @@ entry/skills/clockwise-plus-pixel-clock/
 11. **只支持 ClockWise Plus 固件**：上游 ClockWise 固件的接口不同（版本头 `CW_FW_VERSION`、`/set` 每次只收一个 URL 参数、没有换表盘），目前不兼容。
 12. **Skill 和 App 的版本**：Skill 的脚本随 App 安装，小艺平台上的 SKILL.md 可能比用户手机上的 App 新。所以已有方法的参数只能往后加、不能改含义；新能力在 SKILL.md 里写明最低 App 版本（`compatibility` 和领域知识），脚本的 `SKILL_VERSION`、`module.json5` 里 `skillProfiles` 的 version 都跟 App 版本走；每次返回带 `appVersion`，旧版 App 调不到新方法时 Agent 按 SOP 提示更新。
 13. **在真机上调试 Skill**：小艺平台没有本地触发方式。调试包里可以直接调用 Skill 的方法，参数是和 arg1、arg2… 对应的字符串数组，结果写在 hilog 的 `ClockSkill` 标签下：`hdc shell "aa start -b wilk.cp.next -a EntryAbility --ps skillFn setBrightness --ps skillArgs '[\"30\",\"\"]'"`，再用 `hdc shell hilog -x -T ClockSkill` 查看。正式包里这个入口不生效。
+14. **外部显示**（固件 v4.5）：`PUT /display/frame` 请求体是 64×64 RGB565 小端逐行、8192 字节，可选请求头 `X-Display-Clock: x,y,font,layout,backing,color,backingColor`（取值同 .cwf，省略则不叠时间）；每次推帧或 `POST /display/heartbeat` 续期 120 秒，过期自动恢复表盘、心跳返回 409；`DELETE /display/frame` 立即恢复。只在内存里，夜间关屏和大字时钟优先。实测（手机连真时钟）每帧约 90～150 毫秒，每秒 7～11 帧，叠时间几乎不影响，两路并发不稳定；时钟 WiFi 开了省电，ping 约 100 毫秒。心跳是空 POST，请求体传空字符串会被网络库当成参数错误，要传 undefined。调试包里 `aa start … --ps skillFn __fps` 可以再测一次。鸿蒙没有适合「给时钟推画面」的长时任务类型，所以动画只在 App 前台播放，Skill 只显示一帧。时钟动画的素材：手机拍的视频、动态照片取出的帧是 HDR（10 位色），直接 `drawImage` 画不出来（日志报 The width and height exceed the limit size），要先 `toSdr()` 再 `convertPixelFormat(RGBA_8888)`；动态照片的 `MediaAssetDataHandler.onDataPrepared` 被系统调用时不绑定 `this`，回调里不能用 `this`。系统相册选择器给的 URI 有临时授权，`getAssets`、`requestMovingPhoto` 不需要申请相册权限。
 
 ## 致谢与声明
 

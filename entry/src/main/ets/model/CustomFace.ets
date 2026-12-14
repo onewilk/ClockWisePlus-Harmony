@@ -885,6 +885,31 @@ export function renderFace(d: FaceDesign, sampleIndex: number, elapsed: number):
   return out;
 }
 
+/** 背景转成 RGB565 帧；没有背景时和 renderFace 一样用默认底色 */
+export function backgroundFrame(bg: FaceBackground | null): Uint16Array {
+  const out = new Uint16Array(SIDE * SIDE);
+  for (let i = 0; i < SIDE * SIDE; i++) {
+    out[i] = bg !== null ? bg.palette[bg.pixels[i]] : EMPTY_BACKGROUND;
+  }
+  return out;
+}
+
+/**
+ * 在一帧画面上叠时间（底板 + 数字，不画附加动画）。外部显示时时钟按 X-Display-Clock 自己叠时间，
+ * 手机上的预览用这个画出同样的效果。text 是「HH:MM」。会把 d.x / d.y 夹到屏幕内。
+ */
+export function renderTimeOver(base: Uint16Array, d: FaceDesign, text: string): Uint16Array {
+  const f = new Frame();
+  f.px.set(base);
+  const t: TimeLayout = layoutTime(d);
+  if (d.backingStyle !== BACKING_OFF) {
+    f.color = d.backingValue();
+    f.fillRect(t.boundsLeft, t.boundsTop, t.boundsRight - t.boundsLeft, t.boundsBottom - t.boundsTop);
+  }
+  drawTime(f, d, t, text, null, 0, t.height - t.blank.top - t.blank.bottom);
+  return f.px;
+}
+
 /** RGB565 帧 -> RGBA（写进 ImageData.data） */
 export function frameToRgba(frame: Uint16Array, out: Uint8ClampedArray): void {
   for (let i = 0; i < SIDE * SIDE; i++) {

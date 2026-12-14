@@ -6,13 +6,16 @@ import { CwfFiles } from '../common/CwfFiles';
 import { CwfPainter, PhotoCropper, PhotoSource, CropState, loadPhoto } from '../common/CwfPainter';
 import {
   FaceBackground, FaceDesign, TimeLayout, FONT_ORDER, fontNames, layoutOptions, backingOptions, effectOptions, NamedValue,
-  SAMPLE_TIMES, BACKING_OFF, EFFECT_NONE, SIDE, renderFace, encodeFace, decodeFace, layoutTime
+  SAMPLE_TIMES, BACKING_OFF, EFFECT_NONE, SIDE, renderFace, encodeFace, decodeFace, layoutTime, backgroundFrame
 } from '../model/CustomFace';
 import { CustomFaceService, SlotResult } from '../service/CustomFaceService';
 import { FaceLibrary, LibraryFace } from '../service/FaceLibrary';
 import { FaceFileParam } from '../model/Route';
 import { PAINTED_FACE_KEY } from './PixelPainterPage';
 import { tr } from '../common/I18n';
+import { LiveRow } from '../components/LiveRow';
+import { LiveDisplay, LIVE_ERROR, LIVE_OFF } from '../service/LiveDisplay';
+import { clockHeader } from '../model/DisplayFrame';
 
 const FRAME_MS: number = 60;
 const MIN_ZOOM: number = 1;
@@ -96,6 +99,11 @@ struct CustomFaceEditorPage {
   private startY: number = 0;
   private startDist: number = 1;
   private startZoom: number = 1;
+  /** 在时钟上实时预览（固件 v4.5 外部显示）：背景 + 时间推到时钟上，不保存、不覆盖 28 号表盘 */
+  @State liveOn: boolean = false;
+  @State liveState: number = LIVE_OFF;
+  @State liveInfo: string = '';
+  private live: LiveDisplay = new LiveDisplay('');
 
   private toast(msg: string): void {
     Ui.toast(this.getUIContext(), msg, 2500);
@@ -120,10 +128,26 @@ struct CustomFaceEditorPage {
     // 上次没取走的手绘结果不算
     AppStorage.setOrCreate<string>(PAINTED_FACE_KEY, '');
     this.pull();
+    this.live = new LiveDisplay(this.ip);
+    this.live.onChange = (state: number, info: string) => {
+      this.liveState = state;
+      this.liveInfo = info;
+      if (state === LIVE_ERROR) {
+        this.liveOn = false;
+      }
+    };
   }
 
   onPageShow(): void {
     this.startLoop();
+    // 从手绘回来、从后台回来：接着在时钟上预览
+    if (this.liveOn) {
+      this.live.start().then((ok: boolean) => {
+        if (ok) {
+          this.pushLive();
+        }
+      });
+    }
     const painted: string | undefined = AppStorage.get<string>(PAINTED_FACE_KEY);
     if (painted !== undefined && painted.length > 0) {
       AppStorage.setOrCreate<string>(PAINTED_FACE_KEY, '');
@@ -191,10 +215,13 @@ struct CustomFaceEditorPage {
 
   onPageHide(): void {
     this.stopLoop();
+    // 去手绘（那边有自己的实时预览）、退到后台：先让时钟恢复原表盘
+    this.live.stop();
   }
 
   aboutToDisappear(): void {
     this.stopLoop();
+    this.live.stop();
     this.painter.release();
     if (this.photo !== null) {
       this.photo.release();
@@ -392,6 +419,35 @@ struct CustomFaceEditorPage {
     const r = renderFace(this.d, this.sample, Date.now() - this.started);
     this.layout = r.layout;
     this.painter.paint(this.ctx, r.frame);
+    if (this.liveOn) {
+      this.pushLive();
+    }
+  }
+
+  // ---- 在时钟上实时预览 ----
+
+  private liveBlock(): string {
+    return LiveDisplay.reason(this.ip, LiveDisplay.knownVersion(this.ip));
+  }
+
+  private async setLive(on: boolean): Promise<void> {
+    this.liveOn = on;
+    if (!on) {
+      await this.live.stop();
+      return;
+    }
+    if (await this.live.start()) {
+      this.pushLive();
+    }
+  }
+
+  /** 背景 + 时间样式推到时钟上；画面和上次一样时 LiveDisplay 不会重复推 */
+  private pushLive(): void {
+    if (this.needCrop && this.photo !== null) {
+      this.needCrop = false;
+      this.d.background = this.cropper.crop(this.photo, this.crop);
+    }
+    this.live.push(backgroundFrame(this.d.background), clockHeader(this.d));
   }
 
   private fitCanvas(width: number): void {
@@ -592,6 +648,11 @@ struct CustomFaceEditorPage {
     this.applying = true;
     this.statusOk = true;
     this.status = tr('editor_saved_applying', String(saved));
+    // 应用前先退出实时预览，时钟才会显示刚保存的表盘
+    if (this.liveOn) {
+      this.liveOn = false;
+      await this.live.stop();
+    }
     const r: SlotResult = await CustomFaceService.apply(this.ip, bytes);
     this.applying = false;
     this.statusOk = r.ok;
@@ -650,6 +711,15 @@ struct CustomFaceEditorPage {
           .fontSize(11)
           .fontColor(T.dim)
           .lineHeight(16)
+        LiveRow({
+          on: this.liveOn,
+          state: this.liveState,
+          info: this.liveInfo,
+          block: this.liveBlock(),
+          onToggle: (v: boolean) => {
+            this.setLive(v);
+          }
+        })
       }
       .width('100%')
       .onAreaChange((o: Area, n: Area) => {

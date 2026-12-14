@@ -1,0 +1,292 @@
+{
+  "string": [
+    {
+      "name": "anim_title",
+      "value": "Clock Animation"
+    },
+    {
+      "name": "anim_entry_desc",
+      "value": "Play GIFs, videos and moving photos on the clock (while the app is open)"
+    },
+    {
+      "name": "anim_empty",
+      "value": "Pick a GIF, video or moving photo"
+    },
+    {
+      "name": "anim_pick_album",
+      "value": "From Gallery"
+    },
+    {
+      "name": "anim_pick_file",
+      "value": "From Files"
+    },
+    {
+      "name": "anim_sources_hint",
+      "value": "GIFs, animated WebP, videos and moving photos are supported, and still photos work too. Everything is scaled to 64×64, so simple, high-contrast pictures look best."
+    },
+    {
+      "name": "anim_drag_hint",
+      "value": "Drag the preview to move the picture and pinch to zoom. The preview matches what the clock shows."
+    },
+    {
+      "name": "anim_loading",
+      "value": "Loading…"
+    },
+    {
+      "name": "anim_loading_moving",
+      "value": "Getting the video from the moving photo…"
+    },
+    {
+      "name": "anim_extracting",
+      "value": "Extracting frames %s/%s"
+    },
+    {
+      "name": "anim_load_failed",
+      "value": "Couldn't read this file. Try another one."
+    },
+    {
+      "name": "anim_moving_failed",
+      "value": "Couldn't read the video in this moving photo, so it's shown as a still photo"
+    },
+    {
+      "name": "anim_info_gif",
+      "value": "Animated image · %s frames · %s s"
+    },
+    {
+      "name": "anim_info_video",
+      "value": "Video clip · %s frames · %s s"
+    },
+    {
+      "name": "anim_info_moving",
+      "value": "Moving photo · %s frames · %s s"
+    },
+    {
+      "name": "anim_info_still",
+      "value": "Photo · %s"
+    },
+    {
+      "name": "anim_play_title",
+      "value": "Play on Clock"
+    },
+    {
+      "name": "anim_play",
+      "value": "Play on Clock"
+    },
+    {
+      "name": "anim_pause",
+      "value": "Pause"
+    },
+    {
+      "name": "anim_resume",
+      "value": "Resume"
+    },
+    {
+      "name": "anim_stop",
+      "value": "Stop"
+    },
+    {
+      "name": "anim_playing",
+      "value": "Playing…"
+    },
+    {
+      "name": "anim_playing_fps",
+      "value": "Playing · %s frames per second"
+    },
+    {
+      "name": "anim_paused",
+      "value": "Paused. The clock keeps showing the current frame."
+    },
+    {
+      "name": "anim_play_hint",
+      "value": "The clock plays about 6–10 frames per second and skips frames when needed, so motion keeps its speed."
+    },
+    {
+      "name": "anim_play_note",
+      "value": "Animations can't be saved on the clock. Keep this page open while playing, with your phone and clock on the same Wi-Fi. Leaving the page stops playback and the clock goes back to its face. Nothing shows while the clock's night mode turns the screen off or shows the big clock."
+    },
+    {
+      "name": "anim_clip_title",
+      "value": "Clip"
+    },
+    {
+      "name": "anim_clip_total",
+      "value": "%s s in total"
+    },
+    {
+      "name": "anim_clip_start",
+      "value": "Start (s)"
+    },
+    {
+      "name": "anim_clip_length",
+      "value": "Length (s)"
+    },
+    {
+      "name": "anim_clip_hint",
+      "value": "Up to 10 seconds at a time. Frames are extracted again when you let go."
+    },
+    {
+      "name": "anim_framing",
+      "value": "Framing"
+    },
+    {
+      "name": "anim_fill",
+      "value": "Fill"
+    },
+    {
+      "name": "anim_fit",
+      "value": "Fit"
+    },
+    {
+      "name": "anim_colors",
+      "value": "Colors"
+    },
+    {
+      "name": "anim_colors_original",
+      "value": "Original"
+    },
+    {
+      "name": "anim_colors_n",
+      "value": "%s colors"
+    },
+    {
+      "name": "anim_colors_hint",
+      "value": "Fewer colors read better on the clock. All frames share one set of colors, so playback doesn't flicker."
+    },
+    {
+      "name": "anim_loop",
+      "value": "Loop"
+    },
+    {
+      "name": "anim_loop_repeat",
+      "value": "Repeat"
+    },
+    {
+      "name": "anim_loop_pingpong",
+      "value": "Back and forth"
+    },
+    {
+      "name": "anim_loop_auto",
+      "value": "Find Loop Point"
+    },
+    {
+      "name": "anim_loop_all",
+      "value": "Use All Frames"
+    },
+    {
+      "name": "anim_loop_range",
+      "value": "Frames %s–%s of %s, %s s per loop"
+    },
+    {
+      "name": "anim_loop_smooth",
+      "value": "Found a stretch where the start and end match, so the loop looks seamless."
+    },
+    {
+      "name": "anim_loop_rough",
+      "value": "The start and end still differ a little. Try \"Back and forth\"."
+    },
+    {
+      "name": "anim_loop_whole",
+      "value": "The whole clip already loops, so all frames are used."
+    },
+    {
+      "name": "anim_loop_too_short",
+      "value": "Too short to find a loop."
+    },
+    {
+      "name": "anim_speed",
+      "value": "Speed"
+    },
+    {
+      "name": "anim_time_on",
+      "value": "Show time"
+    },
+    {
+      "name": "anim_time_desc",
+      "value": "The clock draws the current time and updates it every minute"
+    },
+    {
+      "name": "anim_time_pos",
+      "value": "Position"
+    },
+    {
+      "name": "anim_pos_top",
+      "value": "Top"
+    },
+    {
+      "name": "anim_pos_middle",
+      "value": "Middle"
+    },
+    {
+      "name": "anim_pos_bottom",
+      "value": "Bottom"
+    },
+    {
+      "name": "anim_save_title",
+      "value": "Save as Face"
+    },
+    {
+      "name": "anim_save_desc",
+      "value": "The clock can only save still faces. You can turn the frame showing in the preview into a custom face, then adjust and save it in the editor."
+    },
+    {
+      "name": "anim_save_frame",
+      "value": "Make a Face from This Frame"
+    },
+    {
+      "name": "live_preview",
+      "value": "Live preview on clock"
+    },
+    {
+      "name": "live_off_desc",
+      "value": "Changes show on the clock right away. Nothing is saved and the face on the clock isn't replaced."
+    },
+    {
+      "name": "live_on_desc",
+      "value": "The clock is showing this picture. Leave this page or turn this off to go back to its face."
+    },
+    {
+      "name": "live_on_short",
+      "value": "Live on clock"
+    },
+    {
+      "name": "live_connecting",
+      "value": "Connecting to the clock…"
+    },
+    {
+      "name": "live_no_clock",
+      "value": "No clock connected"
+    },
+    {
+      "name": "live_offline",
+      "value": "Can't reach the clock. Make sure your phone and clock are on the same Wi-Fi."
+    },
+    {
+      "name": "live_need_fw",
+      "value": "Firmware v%s doesn't support this yet. v%s or later is needed (the clock updates itself)."
+    },
+    {
+      "name": "live_rejected",
+      "value": "The clock didn't show it (%s). Try again later."
+    },
+    {
+      "name": "look_button",
+      "value": "Try on Clock"
+    },
+    {
+      "name": "look_stop",
+      "value": "Stop and Restore Face"
+    },
+    {
+      "name": "look_hint",
+      "value": "See how it looks on the clock first. Nothing is saved and the face on the clock isn't replaced; closing this panel restores it. Animation effects aren't shown."
+    },
+    {
+      "name": "look_on",
+      "value": "The clock is showing this face (without animation effects). Close this panel or tap Stop to restore the original face."
+    },
+    {
+      "name": "look_block",
+      "value": "Try on clock: %s"
+    }
+  ]
+}
