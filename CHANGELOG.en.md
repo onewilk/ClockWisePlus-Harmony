@@ -2,7 +2,7 @@
 
 [简体中文](CHANGELOG.md)
 
-## 1.3.0 — Unreleased
+## 1.3.0 — 2026-12-15
 
 Requires clock firmware v4.5 (new "external display" API: the phone pushes a 64×64 frame and the clock shows it for 2 minutes without writing to flash). With older firmware these features are still listed, greyed out with the reason.
 
