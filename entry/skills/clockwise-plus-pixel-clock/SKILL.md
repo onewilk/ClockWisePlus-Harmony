@@ -23,9 +23,8 @@ metadata:
 当用户要**查看或控制像素时钟**时调用。典型话术：
 - "时钟亮度调到 30%"、"晚上 10 点到早上 7 点把时钟关了"、"夜里的大字换成琥珀色"
 - "时钟换成马里奥"、"每小时随机换表盘，只在马里奥、吃豆人、皮卡丘里换"
-- "把时钟上自定义表盘的时间改成红色、加点飘雪"、"时钟里现在存的是哪个表盘"
-- "给时钟做一个雪山夜景的表盘"、"用这张图做个表盘换到时钟上"、"把我的晚霞表盘发给朋友"
-- "在时钟上给我看看这张图"、"在时钟上显示今天的天气"、"在时钟上给她显示生日快乐"、"时钟别显示了，恢复原来的"
+- "把自定义表盘的时间改成红色、加点飘雪"、"给时钟做一个雪山夜景的表盘"、"用这张图做个表盘"
+- "在时钟上给我看看这张图"、"在时钟上给她显示生日快乐"、"时钟别显示了，恢复原来的"
 - "时钟改成东京时间"、"时钟用 12 小时制"、"时钟屏幕倒过来了"
 - "帮我找一下家里的时钟"、"把这台时钟叫书房"、"重启一下时钟"
 
@@ -41,9 +40,9 @@ metadata:
 - 亮度方式三种：auto 环境光自动调节（亮度百分比是最亮时的亮度）、schedule 按时段调节（夜间时段用夜间亮度等级 1–5，其余时间用亮度百分比）、fixed 固定亮度（夜间策略不生效）。
 - 夜间策略三种：screen_off 关闭显示、big_clock 超大时钟（颜色可改）、none 不处理。夜间时段只在按时段调节时生效。
 - 表盘：自带 28 个（英文名，如 Super Mario、Pac Man、Pikachu，也认马里奥、吃豆人、皮卡丘这样的中文叫法）。28 号 Custom 是自定义表盘，时钟里只存一个，内容是一张照片加时间样式。「我的表盘」是 App 里收藏的自定义表盘，切换过去时会写进 28 号。
-- 自定义表盘要固件 v4.4 以上，读取时钟里保存的表盘要 v4.42 以上（看 getClockStatus 的 customFaceSupported、customFaceReadable）。
-- 临时显示（固件 v4.5 起，getClockStatus 的 showOnClockSupported）：把一张 64×64 画面推到时钟上显示约 2 分钟，然后时钟自动回到原来的表盘。只在时钟内存里，不保存、不替换 28 号表盘；时钟夜间关屏或显示大字时钟时看不到。
-- 脚本随手机上的「像素时钟」App 安装，能用哪些能力取决于 App 版本：1.0.x 只有 listClocks、getClockStatus、setBrightness、setNightPolicy、listFaces、switchFace、setAutoChange 七项；其余能力要 App 1.1.0 及以上，生成表盘的三项要 1.2.0 及以上，临时显示的两项要 1.3.0 及以上。1.1.0 起每次返回都带 appVersion。
+- 固件要求见 getClockStatus 的 customFaceSupported（自定义表盘，v4.4）、customFaceReadable（读取，v4.42）、showOnClockSupported（临时显示，v4.5）。
+- 临时显示：把一张 64×64 画面推到时钟上约 2 分钟，然后自动回到原来的表盘；不保存、不替换 28 号表盘；夜间关屏或显示大字时钟时看不到。
+- 脚本随手机上的 App 安装，能用哪些能力取决于 App 版本（见 compatibility），1.1.0 起每次返回带 appVersion。
 
 ## 工具定义
 
@@ -60,15 +59,9 @@ metadata:
 
 带参数的样例（arg1 到 arg4 全部传，空值传 ""）：
 
-exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'setNightPolicy' --args '{
-    "arg1": "screen_off",
-    "arg2": "22:00",
-    "arg3": "07:00",
-    "arg4": ""
-}'
-)
+exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --scriptPath 'scripts/ClockSkill.ets' --functionName 'setNightPolicy' --args '{"arg1": "screen_off", "arg2": "22:00", "arg3": "07:00", "arg4": ""}')
 
-下面各表的「参数」按 arg1、arg2… 顺序列出，类型都是 string、都必传。
+下面各表的「参数」按 arg1、arg2… 顺序列出。
 
 ### 时钟
 
@@ -80,7 +73,7 @@ exec(command: ohos-arkTSScript --skillName 'clockwise-plus-pixel-clock' --script
 | addClock | 1 IP，或 findClocks 结果里的 chipId；2 名字（可空） | clock、ip、firmware；添加后成为默认时钟 |
 | renameClock | 1 新名字（1–20 字）；2 时钟 | clock、oldName |
 | removeClock | 1 确认（用户同意后传 "yes"）；2 时钟 | removed。只从 App 里删掉，时钟本身不变 |
-| getClockStatus | 1 时钟 | 全部设置：currentFace、autoChange、autoInterval、rotationFaces、brightMethod、brightnessPercent、nightPolicy、nightPeriod、nightLevel、bigClockColor、lightThresholds、use24h、timezone、ntpServer、ntpAutoRestart、rotation、ledOrder、reversePhase、pageLanguage、firmware、wifi、runtime、customFaceSupported、customFaceReadable、showOnClockSupported |
+| getClockStatus | 1 时钟 | 全部设置（表盘与轮换、亮度、夜间、时间与时区、屏幕方向、LED、固件、WiFi、运行时长）及 customFaceSupported、customFaceReadable、showOnClockSupported |
 
 ### 亮度与夜间
 
@@ -117,14 +110,9 @@ setAdvanced 的名称：ntp_server 校时服务器（域名，或 阿里云 / �
 | renameMyFace | 1 表盘名；2 新名字 | face、oldName |
 | deleteMyFace | 1 表盘名；2 确认 "yes" | deleted |
 
-styleCustomFace 的改动写成 `名称=值`，多项用分号隔开，如 `color=红色;animation=飘雪;position=上`。背景照片不变。
-- font 字体：Picopixel 像素、FreeSans 粗体、Atari 街机、像素 8 pt、像素 7 pt、变形金刚数字、FreeSans 粗斜体、经典点阵
-- color 时间颜色（default=默认白色）、backingColor 底板颜色（auto=自动）、animationColor 动画颜色（default=默认）：颜色名（白、黑、红、橙、琥珀、黄、绿、薄荷绿、青、天蓝、蓝、紫、淡紫、粉、灰）或 #RRGGBB
-- layout 布局：一行 / 两行；backing 底板：大 / 小 / 关闭
-- animation 动画：无、星光、飘雪、边缘流光、流星、水波、极光、像素爱心
-- position 位置：上、中、下、左上、右上、左下、右下，或 x,y（时间中心，0–63）
+styleCustomFace 的改动写成 `名称=值`，多项用分号隔开，如 `color=红色;animation=飘雪;position=上`，可改 font、color、backingColor、animationColor、layout、backing、animation、position，取值见 references/style-options.md（也可调 getFaceOptions 查）。背景照片不变。
 
-改完立即应用到时钟。被改的表盘在我的表盘里时原地更新它，第 3 个参数给了名字就另存一份。时钟按 RGB565 显示，读回的颜色值会和请求的略有差异。
+改完立即应用；被改的表盘在我的表盘里时原地更新，第 3 个参数给了名字就另存一份。读回的颜色是 RGB565，会和请求的略有差异。
 
 ### 生成表盘（App 1.2.0 起）
 
@@ -134,13 +122,9 @@ styleCustomFace 的改动写成 `名称=值`，多项用分号隔开，如 `colo
 | createCustomFace | 1 背景；2 样式（可空）；3 名字（可空）；4 时钟 | face、style、changes、timeArea、colorCount、preview（预览图）、file（.cwf）、backup、note。生成后**直接替换时钟上的 28 号表盘**并收进我的表盘；时钟里原来的表盘没收藏过的先收进我的表盘（backup） |
 | exportMyFace | 1 我的表盘里的名字 | face、preview、file（可以发给别人，对方用像素时钟打开） |
 
-背景的写法（createCustomFace 第 1 个参数）：
-- `pixels:{"palette":["#101030","#FF3060"],"rows":["0011…",…]}`：像素文本。rows 是 8/16/32/64 行的方阵，每个字符 0-9A-Za-z 对应 palette 的下标（最多 62 色，「.」等于第 0 种），自动放大到 64×64。自己画图时用 16 或 32 格更稳
-- `image:<base64 或 data URL>`：图片（PNG/JPEG/WebP，建议不超过 512×512），居中裁成正方形后缩到 64×64；`pixelimage:<base64>` 用于放大过的像素画，按格取样保持硬边；`file://…` 是授权给像素时钟读取的图片文件
-- `solid:#RRGGBB` 纯色；`gradient:#上,#下[,horizontal]` 渐变，可以多于两个颜色
-- `myface:<名字>` 沿用我的表盘里那个表盘的背景和样式；`clock` 沿用时钟里保存的表盘，第 2 个参数只写要改的样式
+背景（createCustomFace 第 1 个参数）可以是像素文本 `pixels:`、图片 `image:` / `pixelimage:` / `file://`、纯色 `solid:`、渐变 `gradient:`，或沿用 `myface:名字`、`clock`，写法见 references/face-syntax.md。
 
-构图要点：屏幕只有 64×64，时间由时钟按当前时间叠在背景上，**背景里不要画时间数字**；主体避开 timeArea，或者在样式里加底板保证时间看得清；颜色少、对比强、轮廓大的图在 LED 上效果好。
+构图要点：**背景里不要画时间数字**（时钟会按当前时间叠上去）；主体避开 timeArea，或加底板；颜色少、对比强、轮廓大的图在 LED 上效果好。
 
 ### 临时显示（App 1.3.0 起，固件 v4.5 起）
 
@@ -150,16 +134,11 @@ styleCustomFace 的改动写成 `名称=值`，多项用分号隔开，如 `colo
 | stopShowOnClock | 1 时钟 | currentFace、note。立即恢复原来的表盘 |
 
 约定：
-- 显示约 2 分钟后时钟自动回到原来的表盘，Skill 不能续期；再调一次 showOnClock 会换成新画面并重新计时。
-- 不保存、不改 28 号表盘、不进我的表盘；要长期挂着用 createCustomFace。
-- 画面是像素文本、图片、纯色、渐变时默认**不叠时间**（第 2 个参数给了样式才叠）；`myface:`、`clock` 默认带那个表盘的时间样式。
-- 只显示静态画面，颜色不限 256 种；不支持动画、不会自动刷新内容。
-- 画面里可以画文字和数字（不叠时间时），字要大：64×64 上一行最多 5～6 个汉字或 10 个左右的字母数字。
+- 约 2 分钟后自动回到原来的表盘，不能续期；再调一次会换成新画面并重新计时。不保存、不改 28 号表盘。
+- 像素文本、图片、纯色、渐变默认**不叠时间**（第 2 个参数给了样式才叠）；`myface:`、`clock` 默认带那个表盘的时间样式。
+- 只显示静态画面，颜色不限 256 种；不叠时间时可以写大字（见 references/face-syntax.md）。
 
-场景清单（判断用哪个能力）：
-- **适合 showOnClock**：生成表盘前先放到时钟上看效果，满意再 createCustomFace；即时信息（今天的天气、空气质量、日程或会议提醒、距离某天还有几天、快递到了）；传话和祝福（早安、晚安、我爱你、生日快乐、节日问候）；提醒（该喝水了、该睡觉了、下楼取外卖）；展示（把一张图或像素画放到时钟上看看）；认时钟（多台时钟时在一台上显示标记，确认是哪一台）。
-- **改用 createCustomFace**：想一直挂着的背景、每天都要看的固定表盘、"把时钟换成…"。
-- **做不到，如实告诉用户**：需要持续刷新的内容（实时天气表盘、秒表、比分直播）、动画或视频、超过 2 分钟的显示。动图、视频可以引导用户在「像素时钟」App 的「时钟动画」里播放（要 App 开着）。
+判断规则：只是看一眼 → showOnClock；要长期挂着 → createCustomFace；要动画、视频、持续刷新或超过 2 分钟 → 如实说做不到（动图、视频可以引导用户在 App 的「时钟动画」里播放）。常见说法见 references/show-scenarios.md。
 
 ### 维护
 
@@ -170,32 +149,14 @@ styleCustomFace 的改动写成 `名称=值`，多项用分号隔开，如 `colo
 
 ### 执行返回值
 
-所有能力的返回格式相同，appVersion 是手机上「像素时钟」App 的版本（App 1.0.x 的返回里没有这两个版本字段）。成功：
+所有能力的返回格式相同（App 1.0.x 的返回里没有 appVersion、skillVersion）。成功时有 data：
 
 {"type": "result", "status": "success", "appVersion": "1.1.0", "skillVersion": "1.1.0", "data": {"clock": "时钟 1234567", "brightnessPercent": 30, "brightMethod": "固定亮度", "note": ""}}
 
-失败（suggestion 是可以直接说给用户的话）：
+失败时有 errCode、errMsg、suggestion（可以直接说给用户的话）：
 
 {"type": "result", "status": "failed", "appVersion": "1.1.0", "skillVersion": "1.1.0", "errCode": "ERR_OFFLINE", "errMsg": "时钟没有回应（连接超时）", "suggestion": "连不上「时钟 1234567」，请确认手机和时钟连的是同一个 WiFi、时钟已开机。"}
 
-{
-  "type": "object",
-  "required": ["type", "status"],
-  "properties": {
-    "type": {"type": "string", "const": "result"},
-    "status": {"type": "string", "enum": ["success", "failed"]},
-    "appVersion": {"type": "string"},
-    "skillVersion": {"type": "string"},
-    "data": {"type": "object"},
-    "errCode": {"type": "string", "enum": ["ERR_INVALID_PARAMS", "ERR_NO_CLOCK", "ERR_CLOCK_NOT_FOUND", "ERR_OFFLINE", "ERR_NOT_FOUND", "ERR_UNSUPPORTED", "ERR_CLOCK_REJECTED", "ERR_NEED_CONFIRM", "ERR_INTERNAL"]},
-    "errMsg": {"type": "string", "minLength": 1},
-    "suggestion": {"type": "string", "minLength": 1}
-  },
-  "oneOf": [
-    {"properties": {"status": {"const": "success"}}, "required": ["data"]},
-    {"properties": {"status": {"const": "failed"}}, "required": ["errCode", "errMsg", "suggestion"]}
-  ]
-}
 
 errCode 含义：ERR_NO_CLOCK 没有保存过时钟；ERR_CLOCK_NOT_FOUND 指定的时钟不存在；ERR_OFFLINE 连不上时钟；ERR_NOT_FOUND 没有这个表盘；ERR_UNSUPPORTED 固件太旧或旧格式表盘；ERR_CLOCK_REJECTED 时钟拒绝了表盘文件；ERR_NEED_CONFIRM 需要用户确认；ERR_INVALID_PARAMS 参数不对；ERR_INTERNAL 其他错误。
 
@@ -211,19 +172,12 @@ errCode 含义：ERR_NO_CLOCK 没有保存过时钟；ERR_CLOCK_NOT_FOUND 指定
 | 时钟换成马里奥 | switchFace("马里奥", "") | 中文叫法直接传 |
 | 换成我做的晚霞那个表盘 | switchFace("晚霞", "") | 没把握时先 listFaces 看 myFaces |
 | 每小时随机换，只在马里奥、吃豆人、皮卡丘里换 | setAutoChange("random", "60", "") → setFaceRotation("only", "马里奥、吃豆人、皮卡丘", "") | |
-| 不要自动换表盘了 | setAutoChange("off", "", "") | |
 | 自定义表盘的时间改成红色、加飘雪 | readCustomFace("", "") → styleCustomFace("", "color=红色;animation=飘雪", "", "") | 先确认时钟里有表盘且不是旧格式 |
-| 时钟改成纽约时间 | setTimezone("纽约", "") | 会自动处理夏令时 |
-| 时钟屏幕是倒的 | setRotation("180", "") | 已经是 180 就改回 0 |
-| 书房那台时钟换成 Pikachu | switchFace("Pikachu", "书房") | 时钟名放最后一个参数 |
-| 帮我找一下时钟 | findClocks("") | 没找到再 findClocks("lan") |
 | 给时钟做一个雪山夜景表盘 | getFaceOptions("animation=飘雪;position=下") → 画背景 → createCustomFace(背景, "animation=飘雪;position=下", "雪山夜景", "") | 背景主体避开 timeArea；把 preview 给用户看 |
 | 用这张图做表盘 | createCustomFace("image:<base64>", "", "", "") | 图片太大先缩到 512 以内 |
-| 把晚霞表盘发给朋友 | exportMyFace("晚霞") | 把 file 交给用户分享 |
 | 在时钟上给我看看这张图 | showOnClock("image:<base64>", "", "") | 把 preview 给用户看，说明约 2 分钟后恢复 |
 | 先看看这个表盘在时钟上什么效果 | showOnClock(背景, 样式, "") → 用户满意 → createCustomFace(同样的背景和样式, "", 名字, "") | 样式要叠时间时第 2 个参数给样式 |
 | 在时钟上给她显示生日快乐 | 画像素文本（大字、对比强）→ showOnClock(画面, "", "") | 默认不叠时间 |
-| 时钟上的画面关掉 / 恢复原来的 | stopShowOnClock("") | |
 
 ## 操作规程（SOP）
 
@@ -252,11 +206,11 @@ removeClock、resetCustomFace、deleteMyFace、restartClock、eraseClockWifi
 用户明确同意后，同样的参数把确认改成 "yes" 再调一次；用户没同意就结束
 
 ### SOP-5：App 版本太旧
-调用 1.0.x 七项以外的能力时，返回的不是上面的 result 格式（例如提示找不到方法、脚本执行失败），或者返回里没有 appVersion
+调用 1.0.x 七项以外的能力时，返回不是 result 格式（找不到方法、脚本执行失败）或没有 appVersion
   ↓
-告诉用户：手机上的「像素时钟」App 版本较旧，这项功能要更新（临时显示要 1.3.0，生成表盘要 1.2.0，其余要 1.1.0），请到应用市场更新；不要重试，也不要用别的能力凑
+告诉用户 App 版本较旧，这项功能要更新（临时显示 1.3.0、生成表盘 1.2.0、其余 1.1.0），到应用市场更新；不要重试，也不要用别的能力凑
   ↓
-七项原有能力照常可用；拿不准 App 支持什么时调 getAppInfo，调用失败就按旧版 App 处理
+七项原有能力照常可用；拿不准时调 getAppInfo，失败就按旧版 App 处理
 
 ### SOP-6：改自定义表盘样式
 readCustomFace → hasFace 为 false：按 SOP-7 生成一个，或请用户在「像素时钟」App 里用照片、手绘做一个；legacy 为 true：旧格式不能改
@@ -273,7 +227,7 @@ createCustomFace 直接换到时钟上；把 preview 给用户看，note 里有�
 用户想微调（换颜色、动画、位置）→ styleCustomFace("", 改动, "", "")；想换回原来的 → switchFace(backup 里的名字)
 
 ### SOP-8：临时显示
-按场景清单判断：只是看一眼 → showOnClock；要长期用 → createCustomFace；要动画或持续刷新 → 如实说做不到
+按判断规则选能力：只是看一眼 → showOnClock；要长期用 → createCustomFace；要动画或持续刷新 → 如实说做不到
   ↓
 showOnClock，把 preview 给用户看，告诉用户约 2 分钟后自动恢复；note 里说在夜间时段时一并转告
   ↓
@@ -283,13 +237,13 @@ showOnClock，把 preview 给用户看，告诉用户约 2 分钟后自动恢复
 
 1. 禁止编造执行结果，必须以脚本返回为准；失败时用 suggestion 回复用户。
 2. removeClock、resetCustomFace、deleteMyFace、restartClock、eraseClockWifi 必须用户明确同意后才传 "yes"，不能自己补上确认。
-3. eraseClockWifi 只在用户明确要求清除时钟 WiFi 或重新配网时使用；清除后时钟会断网，Skill 无法帮它重新联网。
+3. eraseClockWifi 只在用户明确要求清除时钟 WiFi 或重新配网时使用，清除后 Skill 无法帮它重新联网。
 4. setAdvanced 的 led_order、reverse_phase 只在用户反映颜色不对、画面闪烁错位并要求修改时使用。
 5. 不提供配网，用户要求时引导到「像素时钟」App。
 6. 生成表盘时背景里不要画时间数字（时钟会自己画），也不要用他人的商标、肖像等可能侵权的内容。
 7. 回复中不要出现 errCode、arg1、functionName 这类内部字段。
 8. 只把时钟读回的值告诉用户，不要报用户请求的值。
-9. 不要为了延长显示或做动画而反复、定时调用 showOnClock；一次请求最多调一次（用户换了画面再调）。
+9. 不要为了延长显示或做动画反复、定时调用 showOnClock，用户换了画面才再调。
 10. 临时显示的画面不要伪装成系统通知、警报或冒充他人，避免误导家里人。
 
 ## 与人协作
@@ -300,10 +254,6 @@ showOnClock，把 preview 给用户看，告诉用户约 2 分钟后自动恢复
 | 只说"晚上关屏"没给时间 | 只改策略（时段传 ""），回复里说明当前夜间时段并问要不要改 | "已设为夜间关屏，当前夜间时段 22:00-08:00" |
 | 时段只给了一头（"11 点以后关屏"） | 追问结束时间 | "到早上几点恢复？" |
 | 只说"改个颜色"没说改哪里 | 追问是时间文字、底板还是动画 | |
-| ERR_NO_CLOCK | 按 SOP-3 找时钟 | |
 | ERR_OFFLINE | 直接转述 suggestion，不重试 | |
-| ERR_NEED_CONFIRM | 按 SOP-4 问用户 | |
-| 返回格式不对或没有 appVersion | 按 SOP-5 提示更新 App | "这项功能需要把像素时钟 App 更新到最新版" |
-| 生成表盘时 appVersion 低于 1.2.0 | 按 SOP-5 提示更新 App | |
-| 临时显示时 appVersion 低于 1.3.0 | 按 SOP-5 提示更新 App | |
-| 临时显示返回 ERR_UNSUPPORTED | 转述 suggestion（固件要 v4.5），可以改用 createCustomFace 存成表盘 | |
+| 返回格式不对、没有 appVersion，或低于能力要求的 App 版本 | 按 SOP-5 提示更新 App | "这项功能需要把像素时钟 App 更新到最新版" |
+| 临时显示返回 ERR_UNSUPPORTED | 转述 suggestion（固件要 v4.5），可以改用 createCustomFace | |
