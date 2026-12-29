@@ -191,7 +191,7 @@ function orientationDegrees(value: string): number {
 }
 
 export async function loadPhoto(uri: string): Promise<PhotoSource> {
-  const file = fs.openSync(uri, fs.OpenMode.READ_ONLY);
+  const file: fs.File = await fs.open(uri, fs.OpenMode.READ_ONLY);
   try {
     const src: image.ImageSource = image.createImageSource(file.fd);
     try {
@@ -217,7 +217,7 @@ export async function loadPhoto(uri: string): Promise<PhotoSource> {
       src.release();
     }
   } finally {
-    fs.closeSync(file);
+    await fs.close(file);
   }
 }
 

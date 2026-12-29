@@ -121,20 +121,23 @@ struct DeviceWebPage {
       if (uris.length === 0) {
         return;
       }
-      const src = fs.openSync(path, fs.OpenMode.READ_ONLY);
-      const dst = fs.openSync(uris[0], fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+      const src: fs.File = await fs.open(path, fs.OpenMode.READ_ONLY);
       try {
-        fs.copyFileSync(src.fd, dst.fd);
+        const dst: fs.File = await fs.open(uris[0], fs.OpenMode.WRITE_ONLY | fs.OpenMode.TRUNC);
+        try {
+          await fs.copyFile(src.fd, dst.fd);
+        } finally {
+          await fs.close(dst);
+        }
       } finally {
-        fs.closeSync(src);
-        fs.closeSync(dst);
+        await fs.close(src);
       }
       this.toast(tr('web_saved', String(name)));
     } catch (e) {
       this.toast(tr('web_save_failed'));
     } finally {
       try {
-        fs.unlinkSync(path);
+        await fs.unlink(path);
       } catch (e) {
         // 忽略
       }
