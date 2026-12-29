@@ -164,7 +164,7 @@ function interSize(w: number, h: number): image.Size {
 export async function loadImageAnimation(uri: string): Promise<AnimSource> {
   const out = new AnimSource();
   out.name = nameOf(uri);
-  const file = fs.openSync(uri, fs.OpenMode.READ_ONLY);
+  const file: fs.File = await fs.open(uri, fs.OpenMode.READ_ONLY);
   let still: boolean = false;
   try {
     const src: image.ImageSource = image.createImageSource(file.fd);
@@ -222,7 +222,7 @@ export async function loadImageAnimation(uri: string): Promise<AnimSource> {
       src.release();
     }
   } finally {
-    fs.closeSync(file);
+    await fs.close(file);
   }
   if (still) {
     const p: PhotoSource = await loadPhoto(uri);
